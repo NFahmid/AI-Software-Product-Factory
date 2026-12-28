@@ -3,6 +3,7 @@ project's tests run by a local pytest in place of the sandbox."""
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +31,8 @@ def _run_tests(argv: list[str], workspace: Path) -> tuple[int | None, str]:
     done = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *argv[1:]],
         cwd=workspace,
+        # The checkout must stay clean, whatever the machine running the suite has set.
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
         timeout=120,

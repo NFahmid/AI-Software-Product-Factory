@@ -59,7 +59,9 @@ jobs:
           git config --global user.email ci@example.invalid
           git config --global user.name ci
       - run: alembic upgrade head
+      # GitHub's machines set AZURE_EXTENSION_DIR (a folder path); the self-check refuses every AZURE_ name.
       - run: >
+          env -u AZURE_EXTENSION_DIR
           python -m pytest -q -p no:cacheprovider
           -m "not integration and not docker and not docker_proxy and not opencode and not live_llm and not e2e"
           --ignore=tests/e2e

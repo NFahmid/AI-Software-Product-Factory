@@ -60,6 +60,15 @@ def terminal() -> Terminal:
     return Terminal()
 
 
+@pytest.fixture(autouse=True)
+def _no_background_mr_sync(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The menu's GitLab sync runs in a thread. The real app gives it a session of its own; here
+    it would share the test's one, and SQLAlchemy sessions are not safe across threads."""
+    monkeypatch.setattr(
+        "gtaf_factory.cli.screens.mr_review.start_background_sync", lambda _ctx: None
+    )
+
+
 @pytest.fixture()
 def make_ctx(
     db: Session,  # noqa: F811

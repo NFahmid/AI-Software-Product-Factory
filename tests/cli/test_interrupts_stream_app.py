@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 
 import pytest
+from click import unstyle
 from typer.testing import CliRunner
 
 from gtaf_factory.cli import __version__
@@ -191,8 +192,9 @@ def test_version_and_help() -> None:
     assert result.exit_code == 0 and result.stdout.strip() == f"factory {__version__}"
     helped = runner.invoke(app, ["--help"])
     assert helped.exit_code == 0
+    shown = unstyle(helped.stdout)  # typer forces colour on GitHub Actions
     for word in ("--actor", "--plain", "--debug", "--allow-push", "--local-fixture", "run"):
-        assert word in helped.stdout
+        assert word in shown
 
 
 def test_the_two_push_modes_exclude_each_other() -> None:
