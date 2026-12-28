@@ -1,0 +1,15 @@
+# Human approval gates (see docs/architecture.md, policy engine).
+# Only a human actor may decide a gate (hard-coded). The merge/release decision
+# happens in GitLab and is never made by the factory, so it is not modelled here.
+version: 1
+
+gates:
+  product_approval:
+    allowed_decisions: [approve, reject, request_revision, cancel]
+    comment_required_for: [reject, request_revision]
+
+  # Optional: only a front-end that turned the design gate on asks for it. Rejecting ends the
+  # workflow (it is recorded as cancelled); a revision sends the design back to the Design Agent.
+  design_approval:
+    allowed_decisions: [approve, reject, request_revision]
+    comment_required_for: [request_revision]

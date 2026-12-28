@@ -1,0 +1,18 @@
+# Pipenv. A Pipfile project installs with `pipenv sync --system`; pip's own `PIP_USER` makes the
+# pip it runs install into the user site (the only writable place), as it does for a plain pip
+# project. Set last, so the build's own pip install above goes to the image.
+name: python-pipenv
+description: Pipenv (installs a Pipfile project into the user site)
+languages: [Python]
+tools: [pipenv]
+executables: [pipenv]
+smoke: ["pipenv --version"]
+layer:
+  env:
+    PIPENV_IGNORE_VIRTUALENVS: "1"
+    PIPENV_VERBOSITY: "-1"
+    PIPENV_NOSPIN: "1"
+  root_steps:
+    - "pip install --no-cache-dir --no-compile pipenv==2024.4.1"
+  final_env:
+    PIP_USER: "1"

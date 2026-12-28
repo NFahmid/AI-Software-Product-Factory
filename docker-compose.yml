@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gtaf-postgres
+    restart: unless-stopped  # comes back when Docker Desktop restarts
+    environment:
+      POSTGRES_USER: gtaf
+      POSTGRES_PASSWORD: gtaf
+      POSTGRES_DB: gtaf_product_factory
+    ports:
+      - "127.0.0.1:5432:5432"  # the dev database is for this machine only
+    volumes:
+      - gtaf-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gtaf -d gtaf_product_factory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # The control API. Opt-in so a plain `docker compose up -d` still starts only the database:
+  #   docker compose --profile api build
+  #   docker compose --profile api run --rm api alembic upgrade head     # once, and after upgrades
+  #   docker compose --profile api up -d api
+  # It reads your .env (LLM key, GitLab settings) but talks to the database service below.
+  # The API has no authentication, so it is published on this machine only.
+  api:
+    profiles: ["api"]
+    build: .
+    image: gtaf-product-factory:dev
+    container_name: gtaf-api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://gtaf:gtaf@postgres:5432/gtaf_product_factory
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  gtaf-postgres-data:

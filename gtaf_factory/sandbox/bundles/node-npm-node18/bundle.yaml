@@ -1,0 +1,9 @@
+id: node-npm-node18
+image: ai-factory-node-npm-node18:0.1.0
+toolchains:
+- node-npm
+dockerfile: bundles/node-npm-node18/Dockerfile
+build_script: bundles/node-npm-node18/build_image.sh
+source: rendered
+versions:
+  node: '18'

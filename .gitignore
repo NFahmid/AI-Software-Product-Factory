@@ -1,0 +1,64 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv_fresh/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Docker volumes are named volumes (not bind mounts), nothing local to ignore here.
+
+# Local assistant notes and working files; never part of the repository
+/CLAUDE.md
+.claude/
+
+# Persistent local copies of target repositories (orchestrator/local_copies)
+/local_copies/
+
+# Run reports are generated; keep only the directory
+reports/*
+!reports/.gitkeep
+
+# Run-time caches the factory writes into its home folder
+/ci-baselines/
+
+# Local AI-tool folders (agent skills, Aider Desk); never commit
+.agents/
+.aider-desk/
+
+# Development-only demo workflow's saved outputs (devtools/demo_workflow)
+.demo_workflow/
+.venv-linux/
+
+# Code-graph tool output
+/graphify-out/

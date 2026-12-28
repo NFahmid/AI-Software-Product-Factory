@@ -1,0 +1,27 @@
+{
+  "as_a": "reader",
+  "title": "Delete planned session via CLI command",
+  "i_want": "to delete a planned session by providing its ID to a readtrack delete command",
+  "so_that": "I can remove sessions I planned by mistake and keep my plan accurate",
+  "priority": "medium",
+  "story_id": "US-001",
+  "assumptions": [
+    "The system has a CLI interface named 'readtrack' that can be extended with a 'delete' subcommand.",
+    "Session IDs are stable and unique; deletion only removes the specified session.",
+    "The web UI delete button is out of scope for this story and will be addressed separately."
+  ],
+  "dependencies": [],
+  "acceptance_criteria": [
+    "A 'readtrack delete <id>' command exists and accepts a session ID.",
+    "When a valid existing session ID is provided, the command deletes that session and prints a confirmation message.",
+    "When an unknown ID is provided, the command exits with code 1 and prints a clear error message.",
+    "Deleting a session does not renumber or alter any other existing session IDs or their data.",
+    "The command does not affect any other functionality of the system."
+  ],
+  "source_research_ids": [
+    "10ff7b88-7744-4027-b327-dcf3c8d2de7a"
+  ],
+  "source_opportunity_ids": [
+    "309b5a87-2262-4861-b6f6-4ae709599a3c"
+  ]
+}

@@ -1,0 +1,12 @@
+# Flutter additions to core.yaml (selected when the toolchain is dart-flutter).
+version: 1
+checklists:
+  persistence:
+    - "Save on AppLifecycleState.paused / inactive (WidgetsBindingObserver) or debounced onChanged, not only in dispose()."
+  async_side_effects:
+    - "Futures are awaited or wrapped in unawaited() with error handling; check `mounted` before using BuildContext or setState after an await."
+    - "sqflite: never start a transaction while another write on the same database may be pending; await writes before reloading."
+  forms:
+    - "Wrap forms in a scroll view that keeps the focused field and its submit button above the keyboard (viewInsets)."
+  a11y:
+    - "IconButton needs a tooltip or Semantics label; Semantics(label:) around Text uses excludeSemantics to avoid double announcements."

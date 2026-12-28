@@ -1,0 +1,117 @@
+{
+  "schema_version": "design-v1",
+  "design_id": "DS-101",
+  "feature_overview": "Add ReadingSchedule.reschedule(session_id, new_date, today) and a 'readtrack reschedule ID --date YYYY-MM-DD' command so a session can be moved to today or a later date.",
+  "user_journey": [
+    "The reader runs 'readtrack missed' and sees a missed session with its id.",
+    "The reader runs 'readtrack reschedule ID --date YYYY-MM-DD' with a date that is today or later.",
+    "The reader runs 'readtrack list' and sees the session at the new date."
+  ],
+  "components": [
+    {
+      "name": "ReadingSchedule.reschedule",
+      "purpose": "Moves one session to a new date after validating the request.",
+      "responsibilities": [
+        "Raise SessionNotFoundError for an unknown id.",
+        "Reject a new date before today with a ValueError and leave the session unchanged.",
+        "Reject a completed session with a ValueError.",
+        "Otherwise set the session's scheduled_for to the new date and return the session."
+      ],
+      "inputs": ["session_id: int", "new_date: date", "today: date"],
+      "outputs": ["The updated ReadingSession"],
+      "data": ["ReadingSession.scheduled_for", "ReadingSession.completed"],
+      "dependencies": [],
+      "implementation_requirements": [
+        "Add the method to ReadingSchedule in readtrack/schedule.py.",
+        "Pass today in as an argument, as missed_sessions does; never read the clock in domain code.",
+        "Add tests to tests/test_schedule.py."
+      ]
+    },
+    {
+      "name": "readtrack reschedule command",
+      "purpose": "Lets the reader reschedule from the command line.",
+      "responsibilities": [
+        "Parse the session id and a --date option (YYYY-MM-DD).",
+        "Load the schedule, call reschedule, save it and print a confirmation line.",
+        "Exit 1 for an unknown id, 2 for an invalid or past date, 0 on success."
+      ],
+      "inputs": ["id: int", "--date: date"],
+      "outputs": ["A confirmation line on stdout or an error line on stderr"],
+      "data": ["The JSON data file"],
+      "dependencies": ["ReadingSchedule.reschedule", "JsonStore"],
+      "implementation_requirements": [
+        "Add the subcommand in readtrack/cli.py following the existing 'done' command.",
+        "Use the injected today for the past-date check.",
+        "Add tests to tests/test_cli.py; do not change tests/golden/list_output.txt."
+      ]
+    }
+  ],
+  "states": ["rescheduled", "unknown id", "invalid or past date", "completed session"],
+  "interactions": [
+    "'readtrack reschedule 3 --date 2026-10-20' prints a confirmation and saves the new date."
+  ],
+  "error_handling": [
+    "Unknown id: message on stderr, exit code 1.",
+    "Past or malformed date, or a completed session: message on stderr, exit code 2."
+  ],
+  "empty_states": [
+    "Not applicable: the command always targets one existing session."
+  ],
+  "loading_states": [
+    "Not applicable: the operation is synchronous and local."
+  ],
+  "accessibility_requirements": [
+    "Output is plain text without colour or symbols, so it works with screen readers."
+  ],
+  "edge_cases": [
+    "A new date equal to today is allowed.",
+    "A session that is not missed may also be rescheduled.",
+    "A failed reschedule leaves the data file unchanged."
+  ],
+  "technical_constraints": [
+    "Python standard library only.",
+    "mypy --strict must pass; every new function has type hints.",
+    "Do not edit .gitlab-ci.yml, pyproject.toml dependencies or the golden file."
+  ],
+  "test_scenarios": [
+    {
+      "scenario_id": "DS-AT-101",
+      "description": "A session is moved to today or a later date.",
+      "acceptance_criteria_ref": "A session can be rescheduled to a date that is today or later, and it then appears at the new date in the list of sessions.",
+      "preconditions": ["A schedule with one missed session."],
+      "steps": ["Reschedule it to a date that is today or later.", "List the sessions."],
+      "expected_result": "The session is listed at the new date."
+    },
+    {
+      "scenario_id": "DS-AT-102",
+      "description": "A past date is refused.",
+      "acceptance_criteria_ref": "Rescheduling a session to a date before today is an error and leaves the session unchanged.",
+      "preconditions": ["A schedule with one session."],
+      "steps": ["Reschedule it to a date before today."],
+      "expected_result": "A ValueError is raised and the session keeps its date."
+    },
+    {
+      "scenario_id": "DS-AT-103",
+      "description": "A completed session cannot be rescheduled.",
+      "acceptance_criteria_ref": "Rescheduling a session that is already completed is an error.",
+      "preconditions": ["A schedule with one completed session."],
+      "steps": ["Reschedule it."],
+      "expected_result": "A ValueError is raised."
+    },
+    {
+      "scenario_id": "DS-AT-104",
+      "description": "The command line reports each outcome with the right exit code.",
+      "acceptance_criteria_ref": "The readtrack command line offers a reschedule command taking the session id and a new date; an unknown id exits with code 1 and an invalid or past date exits with code 2.",
+      "preconditions": ["A data file with one session."],
+      "steps": ["Run reschedule with a valid date, an unknown id, a past date and a malformed date."],
+      "expected_result": "Exit codes 0, 1, 2 and 2 respectively."
+    }
+  ],
+  "source_story_id": "{{STORY_ARTEFACT_ID}}",
+  "source_story_version": 1,
+  "source_artefact_ids": [],
+  "assumptions": [],
+  "limitations": [
+    "The web page does not get a reschedule action in this change."
+  ]
+}

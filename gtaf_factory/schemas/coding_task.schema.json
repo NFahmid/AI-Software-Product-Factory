@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "RepositoryMetadata": {
+      "additionalProperties": false,
+      "description": "Which repository the task runs in (names only: no URLs with credentials, no paths).",
+      "properties": {
+        "base_branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Branch"
+        },
+        "feature_branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Feature Branch"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "RepositoryMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Everything a coding harness needs to implement one story iteration.\n\n``instructions`` is the complete rendered prompt (story, acceptance criteria, design,\nfeedback, rules, repository material); the other fields identify and bound the run\nand carry the structured parts a Reviewer or the orchestrator needs. Configuration\nonly: no credentials, no environment.",
+  "properties": {
+    "acceptance_criteria": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Acceptance Criteria",
+      "type": "array"
+    },
+    "context_manifest_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Context Manifest Id"
+    },
+    "design_id": {
+      "minLength": 1,
+      "title": "Design Id",
+      "type": "string"
+    },
+    "design_spec_ref": {
+      "minLength": 1,
+      "title": "Design Spec Ref",
+      "type": "string"
+    },
+    "instructions": {
+      "minLength": 1,
+      "title": "Instructions",
+      "type": "string"
+    },
+    "iteration": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Iteration",
+      "type": "integer"
+    },
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "previous_review_feedback": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Previous Review Feedback",
+      "type": "array"
+    },
+    "provider": {
+      "minLength": 1,
+      "title": "Provider",
+      "type": "string"
+    },
+    "repository_metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RepositoryMetadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "story_id": {
+      "minLength": 1,
+      "title": "Story Id",
+      "type": "string"
+    },
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    },
+    "timeout_seconds": {
+      "exclusiveMinimum": 0,
+      "title": "Timeout Seconds",
+      "type": "integer"
+    },
+    "validation_commands": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Validation Commands",
+      "type": "array"
+    },
+    "workflow_id": {
+      "minLength": 1,
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "workflow_id",
+    "story_id",
+    "design_id",
+    "instructions",
+    "acceptance_criteria",
+    "design_spec_ref",
+    "model",
+    "provider",
+    "timeout_seconds"
+  ],
+  "title": "CodingTask",
+  "type": "object"
+}

@@ -1,0 +1,7 @@
+# The Node.js + npm sandbox image: the default image plus npm. Generated Dockerfile and build script.
+id: node-npm
+image: ai-factory-node-npm:0.3.0
+toolchains: [node-npm]
+dockerfile: bundles/node-npm/Dockerfile
+build_script: bundles/node-npm/build_image.sh
+source: rendered

@@ -1,0 +1,3 @@
+version: !!python/object/apply:os.system ["echo pwned"]
+gates:
+  product_approval: {allowed_decisions: [approve, reject, request_revision, cancel], comment_required_for: [reject, request_revision]}

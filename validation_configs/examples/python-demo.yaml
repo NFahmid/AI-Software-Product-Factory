@@ -1,0 +1,37 @@
+# Example validation checks for a small Python project (ruff, mypy, pytest). Copy it to
+# validation_configs/<group>/<project>.yaml for your own repository.
+# Format and rules: docs/validation-engine.md. Checked when loaded, never defaulted.
+#
+# Runs in the sandbox with the network off. ruff, mypy and pytest are baked into
+# ai-factory-sandbox:0.3.0 (sandbox/Dockerfile). Cache directories are disabled by flag so a
+# check never leaves untracked files behind (BASELINE_DIRTY, integrity check).
+version: 1
+stop_on_failure: false # a failed lint must not hide the test result
+
+checks:
+  - name: lint
+    command: ruff check --no-cache .
+    required: true
+
+  - name: format
+    command: ruff format --check --no-cache .
+    required: false # reported, never blocks: demonstrates a non-required check
+    kind: lint
+
+  - name: typecheck
+    command: mypy --strict --cache-dir=/dev/null readtrack
+    required: true
+    kind: other
+
+  - name: test
+    command: pytest -q -p no:cacheprovider
+    required: true
+
+  - name: build
+    command: python -m compileall -q readtrack
+    required: true
+
+  - name: smoke
+    command: python -m readtrack --version
+    required: false
+    kind: other

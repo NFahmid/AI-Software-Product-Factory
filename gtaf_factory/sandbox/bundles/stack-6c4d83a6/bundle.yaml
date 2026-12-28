@@ -1,0 +1,13 @@
+id: stack-6c4d83a6
+image: ai-factory-stack-6c4d83a6:0.1.0
+toolchains:
+- dart-flutter
+- java-gradle
+- java-gradle-android
+dockerfile: bundles/stack-6c4d83a6/Dockerfile
+build_script: bundles/stack-6c4d83a6/build_image.sh
+source: rendered
+versions:
+  android-platform: '36'
+  java: '21'
+  gradle: 8.11.1

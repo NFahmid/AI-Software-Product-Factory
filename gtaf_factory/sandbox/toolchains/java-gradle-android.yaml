@@ -1,0 +1,37 @@
+# The Android SDK for a Gradle Android build: command-line tools, the platform of the project's
+# compileSdk and the build tools its Android Gradle plugin needs, with the licences accepted at
+# image build. It is added with java-gradle (its name sorts after it, so the JDK is already in the
+# image when sdkmanager runs). The SDK is read-only at run time; every package a build asks for is
+# therefore installed here, from the versions the build files name.
+#
+# The command-line tools archive is taken from Google and checked against the sha1 Google lists for
+# it in repository2-3.xml. There is no emulator: instrumented tests cannot run in this sandbox and
+# are excluded from the checks.
+name: java-gradle-android
+description: Android SDK (platform, build tools, licences) for Gradle Android builds
+languages: [Kotlin, Java]
+tools: [sdkmanager]
+executables: [sdkmanager]
+versions:
+  - pin: android-platform
+    default: "35"
+  - pin: android-build-tools
+    default: 35.0.0
+registries: [dl.google.com, maven.google.com]
+smoke: ["sdkmanager --version"]
+layer:
+  env:
+    ANDROID_HOME: /opt/android
+    ANDROID_SDK_ROOT: /opt/android
+    ANDROID_USER_HOME: /home/sandbox/.android
+  path:
+    - /opt/android/cmdline-tools/tools/bin
+  root_steps:
+    - |-
+      mkdir -p /opt/android/cmdline-tools && python3 -c 'import hashlib,re,urllib.request as u,zipfile;b="https://dl.google.com/android/repository/";x=u.urlopen(b+"repository2-3.xml").read().decode();m=[(int(i),h,n) for i,h,n in re.findall(r"cmdline-tools;[l]atest\">.*?<major>(\d+)</major>.*?sha1\">(\w+)</checksum>\s*<url>(commandlinetools-linux[^<]*)</url>",x,re.S)];i,h,n=max(m);f="/tmp/c.zip";u.urlretrieve(b+n,f);assert hashlib.sha1(open(f,"rb").read()).hexdigest()==h;zipfile.ZipFile(f).extractall("/opt/android/cmdline-tools")' && mv /opt/android/cmdline-tools/cmdline-tools /opt/android/cmdline-tools/tools && chmod -R a+rx /opt/android/cmdline-tools/tools && rm /tmp/c.zip
+    - |-
+      sdkmanager --sdk_root=/opt/android --licenses < <(yes) > /dev/null
+    - |-
+      sdkmanager --sdk_root=/opt/android "platforms;android-{{android-platform}}" "build-tools;{{android-build-tools}}" "build-tools;34.0.0" platform-tools
+    - |-
+      chown -R 10001:10001 /opt/android && sdkmanager --sdk_root=/opt/android --version

@@ -1,0 +1,104 @@
+# Node.js with npm, pnpm, yarn (classic and berry) and bun, for JavaScript and TypeScript projects
+# (React, Next.js, Vue, Svelte, Angular, Express, NestJS ...). The default image has the Node.js
+# runtime only (no npm), so a project that installs packages needs this image.
+#
+# Everything comes from the official node image of the Node major the repository asks for
+# (.nvmrc, engines, volta; see `versions`): the node binary, its headers (native modules build with
+# no download), npm and corepack. pnpm and yarn are prepared by corepack at the version the
+# repository's `packageManager` names, into /opt/corepack, so no check ever has to download them.
+# Packages come from the npm registry, which the sandbox cannot reach while it runs checks, so the
+# install step (the only one with a network: the install proxy) fetches them once into
+# node_modules in the workspace, and the package caches into the shared cache volume.
+name: node-npm
+description: Node.js with npm, pnpm, yarn and bun for JavaScript and TypeScript (install, build, lint and test)
+languages: [JavaScript, TypeScript]
+tools: [npm, npx, pnpm, yarn, bun, bunx]
+executables: [npm, npx, pnpm, yarn, bun, bunx]
+versions:
+  - pin: node
+    default: "22"
+    allowed: ["18", "20", "22", "24"]
+    match: major
+  - pin: pnpm
+    default: 9.15.4
+  - pin: yarn
+    default: 1.22.22
+  - pin: bun
+    default: 1.2.2
+install:
+  # --ignore-scripts (red-team G3): an install never runs a package's lifecycle scripts, so a
+  # postinstall the coding agent added cannot run in the CI install check. A repository that
+  # needs them (prisma generate, native builds) adds that step to its check list, which a person
+  # approves.
+  command: "npm ci --no-audit --no-fund --ignore-scripts"
+  command_without_lockfile: "npm install --no-save --no-audit --no-fund --ignore-scripts"
+  lockfile: package-lock.json
+  timeout_seconds: 1800
+  by_manager:
+    - manager: npm
+      command: "npm ci --no-audit --no-fund --ignore-scripts"
+      command_without_lockfile: "npm install --no-save --no-audit --no-fund --ignore-scripts"
+    - manager: pnpm
+      command: "pnpm install --frozen-lockfile --ignore-scripts"
+      command_without_lockfile: "pnpm install --no-frozen-lockfile --ignore-scripts"
+    - manager: yarn
+      command: "yarn install --frozen-lockfile --ignore-scripts"
+      command_without_lockfile: "yarn install --no-lockfile --ignore-scripts"
+    - manager: yarn-berry
+      command: "yarn install --immutable --mode=skip-build"
+      command_without_lockfile: "yarn install --no-immutable --mode=skip-build"
+    - manager: bun
+      command: "bun install --frozen-lockfile --ignore-scripts"
+      command_without_lockfile: "bun install --ignore-scripts"
+junk_dirs: [node_modules, .next, .turbo, .pnpm-store, .nuxt, .svelte-kit, .angular, .expo]
+# node_modules lives on a Docker volume per workspace (sandbox/deps.py): far faster than the host
+# folder. A workspace member has its own, next to its package.json.
+dependency_dirs:
+  - {name: node_modules, markers: [package.json]}
+registries: [registry.npmjs.org, registry.yarnpkg.com, binaries.prisma.sh]
+smoke: ["npm --version", "pnpm --version", "yarn --version", "bun --version"]
+layer:
+  apt_packages: [make, g++]
+  copy_from:
+    - image: "node:{{node}}-slim"
+      src: /usr/local/bin/node
+      dst: /usr/local/bin/node
+    - image: "node:{{node}}-slim"
+      src: /usr/local/include/node
+      dst: /usr/local/include/node
+    - image: "node:{{node}}-slim"
+      src: /usr/local/lib/node_modules/npm
+      dst: /usr/local/lib/node_modules/npm
+    - image: "node:{{node}}-slim"
+      src: /usr/local/lib/node_modules/corepack
+      dst: /usr/local/lib/node_modules/corepack
+  env:
+    COREPACK_HOME: /opt/corepack
+    COREPACK_ENABLE_AUTO_PIN: "0"
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    # yarn berry runs the release the repository commits (.yarn/releases) when it can: the image's
+    # own, prepared one runs instead.
+    YARN_IGNORE_PATH: "1"
+    # Test runners run once and do not ask questions; browsers and test binaries are not
+    # downloaded (a sandbox cannot run them); native modules build against the image's headers.
+    CI: "true"
+    HUSKY: "0"
+    NEXT_TELEMETRY_DISABLED: "1"
+    NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    PUPPETEER_SKIP_DOWNLOAD: "1"
+    CYPRESS_INSTALL_BINARY: "0"
+    npm_config_nodedir: /usr/local
+    # Package caches in the shared cache volume (writable for the install step only).
+    npm_config_store_dir: /cache/packages/pnpm-store
+    YARN_CACHE_FOLDER: /cache/packages/yarn
+    BUN_INSTALL_CACHE_DIR: /cache/packages/bun
+  root_steps:
+    - "ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm"
+    - "ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx"
+    - "ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack"
+    - "corepack enable pnpm yarn"
+    - "corepack prepare pnpm@{{pnpm}} --activate"
+    - "corepack prepare yarn@{{yarn}} --activate"
+    - "npm install --global --no-audit --no-fund bun@{{bun}}"
+    - "chmod -R a+rX /opt/corepack && node --version && pnpm --version && yarn --version && bun --version"

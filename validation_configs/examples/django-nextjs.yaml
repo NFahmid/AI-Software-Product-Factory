@@ -1,0 +1,75 @@
+# Example validation checks for a Django backend with a Next.js frontend, drafted by onboarding
+# and copied without the variables the sandbox always refuses (secret-looking and database names).
+# Copy it to validation_configs/<group>/<project>.yaml for your own repository.
+version: 1
+stop_on_failure: false
+image: ai-factory-node-npm:0.3.0
+checks:
+- name: backend-install
+  command: npm ci --no-audit --no-fund
+  required: true
+  kind: install
+  network: proxy
+  stop_on_failure: true
+  timeout_seconds: 1800
+  working_directory: backend
+- name: backend-install-2
+  command: pip install --user --no-compile -r requirements.txt
+  required: true
+  kind: install
+  network: proxy
+  stop_on_failure: true
+  timeout_seconds: 900
+  working_directory: backend
+- name: frontend-install
+  command: npm ci --no-audit --no-fund
+  required: true
+  kind: install
+  network: proxy
+  stop_on_failure: true
+  timeout_seconds: 1800
+  working_directory: frontend
+- name: frontend-lint
+  command: npx eslint
+  required: false
+  kind: lint
+  working_directory: frontend
+  env:
+    NEXT_TELEMETRY_DISABLED: '1'
+    NEXT_PUBLIC_API_URL: http://localhost
+- name: frontend-typecheck
+  command: npx tsc --noEmit
+  required: true
+  kind: other
+  working_directory: frontend
+  env:
+    NEXT_TELEMETRY_DISABLED: '1'
+    NEXT_PUBLIC_API_URL: http://localhost
+- name: backend-test
+  command: python -m pytest --ds=config.test_settings -q
+  required: true
+  kind: test
+  working_directory: backend
+  env:
+    SUPABASE_URL: http://localhost
+    SUPABASE_STORAGE_BUCKET: factory-test-placeholder
+    DEBUG: 'true'
+    ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+- name: backend-test-2
+  command: python manage.py check
+  required: true
+  kind: test
+  working_directory: backend
+  env:
+    SUPABASE_URL: http://localhost
+    SUPABASE_STORAGE_BUCKET: factory-test-placeholder
+    DEBUG: 'true'
+    ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+- name: frontend-test
+  command: npx jest
+  required: true
+  kind: test
+  working_directory: frontend
+  env:
+    NEXT_TELEMETRY_DISABLED: '1'
+    NEXT_PUBLIC_API_URL: http://localhost

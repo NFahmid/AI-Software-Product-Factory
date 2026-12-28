@@ -1,0 +1,13 @@
+# uv, to export a uv project's lock file (with its dependency groups) for pip.
+name: python-uv
+description: uv (exports a project's lock file to requirements)
+languages: [Python]
+tools: [uv]
+executables: [uv]
+smoke: ["uv --version"]
+layer:
+  env:
+    UV_NO_PROGRESS: "1"
+    UV_PYTHON_DOWNLOADS: never
+  root_steps:
+    - "pip install --no-cache-dir --no-compile uv==0.6.5"

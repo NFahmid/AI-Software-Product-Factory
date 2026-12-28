@@ -1,0 +1,7 @@
+# The Dart / Flutter sandbox image: the default image plus the Flutter SDK (generated Dockerfile).
+id: dart-flutter
+image: ai-factory-flutter:0.2.0
+toolchains: [dart-flutter]
+dockerfile: bundles/dart-flutter/Dockerfile
+build_script: bundles/dart-flutter/build_image.sh
+source: rendered

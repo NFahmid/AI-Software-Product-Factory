@@ -1,0 +1,36 @@
+{
+  "valid": {
+    "research_id": "R-001",
+    "problem": "Users lose progress when they miss scheduled reading sessions.",
+    "evidence": ["37% of weekly-active users miss at least one session per month."],
+    "affected_users": ["registered readers with a weekly schedule"],
+    "confidence": "medium",
+    "opportunities": ["Automatically redistribute missed sessions."],
+    "source_references": [
+      { "description": "Support ticket analysis, Q3 2026", "url": null }
+    ]
+  },
+  "missing_required_field": {
+    "research_id": "R-002",
+    "problem": "Users lose progress when they miss scheduled reading sessions.",
+    "affected_users": ["registered readers"],
+    "confidence": "medium",
+    "source_references": [{ "description": "Support tickets" }]
+  },
+  "wrong_type": {
+    "research_id": "R-003",
+    "problem": "Users lose progress when they miss scheduled reading sessions.",
+    "evidence": "not a list",
+    "affected_users": ["registered readers"],
+    "confidence": "medium",
+    "source_references": [{ "description": "Support tickets" }]
+  },
+  "invalid_enum": {
+    "research_id": "R-004",
+    "problem": "Users lose progress when they miss scheduled reading sessions.",
+    "evidence": ["37% of users miss a session monthly."],
+    "affected_users": ["registered readers"],
+    "confidence": "very_high",
+    "source_references": [{ "description": "Support tickets" }]
+  }
+}

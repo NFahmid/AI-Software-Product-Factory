@@ -1,0 +1,38 @@
+# Test fixture: a Bookreader-Web check list (install, lint, test, build) used by the validation tests.
+# Format and rules: docs/validation-engine.md. Checked when loaded, never defaulted.
+#
+# ASSUMPTIONS ABOUT THE STACK (not verified: the repository was not available when this
+# was written; the only thing known is that it is a web project):
+#   - It is a Node/npm project at the repository root, with a package-lock.json
+#     (`npm ci` needs one; use `npm install` instead if there is none, but note it can
+#     rewrite the lockfile and so put an unwanted change in the diff).
+#   - package.json defines the scripts `lint`, `test` and `build`.
+#   - `npm test` runs once and exits (the sandbox sets CI=true, which stops Jest/Vitest
+#     watch mode). If it does not, the check will be killed by its timeout.
+# Fix these against the real repository before relying on the result.
+#
+# TO RUN THIS FOR REAL (the caller's job, see the doc): the default sandbox image has no
+# Node/npm, and the default network mode is `none`, so `install` cannot download packages.
+# Run it with a Node-capable `ai-factory-sandbox:` image, and give `install` network access
+# through the egress proxy with the npm registry allowlisted.
+version: 1
+stop_on_failure: false # a failed lint or test must not hide the build result
+
+checks:
+  - name: install
+    command: npm ci --no-audit --no-fund
+    required: true
+    timeout_seconds: 300
+    stop_on_failure: true # without dependencies the remaining checks only add noise
+
+  - name: lint
+    command: npm run lint
+    required: true
+
+  - name: test
+    command: npm test
+    required: true
+
+  - name: build
+    command: npm run build
+    required: true

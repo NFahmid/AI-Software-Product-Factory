@@ -1,0 +1,2 @@
+version: 1
+timeouts_seconds: {llm_call: 120, gitlab_api: [unclosed

@@ -1,0 +1,545 @@
+{
+  "$defs": {
+    "CheckCounts": {
+      "additionalProperties": false,
+      "description": "Checks per status; the six per-status counts add up to ``total``.",
+      "properties": {
+        "error": {
+          "minimum": 0,
+          "title": "Error",
+          "type": "integer"
+        },
+        "failed": {
+          "minimum": 0,
+          "title": "Failed",
+          "type": "integer"
+        },
+        "passed": {
+          "minimum": 0,
+          "title": "Passed",
+          "type": "integer"
+        },
+        "rejected": {
+          "minimum": 0,
+          "title": "Rejected",
+          "type": "integer"
+        },
+        "skipped": {
+          "minimum": 0,
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "timed_out": {
+          "minimum": 0,
+          "title": "Timed Out",
+          "type": "integer"
+        },
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "timed_out",
+        "skipped",
+        "rejected",
+        "error"
+      ],
+      "title": "CheckCounts",
+      "type": "object"
+    },
+    "CheckKind": {
+      "description": "What a check is for; drives the failure category and, later, the blocking rules.",
+      "enum": [
+        "install",
+        "lint",
+        "test",
+        "build",
+        "other"
+      ],
+      "title": "CheckKind",
+      "type": "string"
+    },
+    "CheckOutcome": {
+      "additionalProperties": false,
+      "description": "One check of the run.",
+      "properties": {
+        "base_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The base commit ``fails_on_base`` was measured on.",
+          "title": "Base Commit"
+        },
+        "command": {
+          "minLength": 1,
+          "title": "Command",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "minimum": 0,
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "fails_on_base": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional checks that did not pass only: true when the same check also fails on the untouched base commit (a problem this change did not cause), false when it passes there (this change made it fail). Absent when not known.",
+          "title": "Fails On Base"
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CiFailureCategory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None for passed and skipped checks."
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Human-readable; also explains why a check was skipped. None when passed.",
+          "title": "Failure Reason"
+        },
+        "kind": {
+          "$ref": "#/$defs/CheckKind"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None for a skipped check.",
+          "title": "Started At"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckStatus"
+        },
+        "stderr": {
+          "$ref": "#/$defs/LogExcerpt"
+        },
+        "stdout": {
+          "$ref": "#/$defs/LogExcerpt"
+        },
+        "timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "working_directory": {
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "command",
+        "required",
+        "working_directory",
+        "timeout_seconds",
+        "status",
+        "duration_seconds",
+        "stdout",
+        "stderr"
+      ],
+      "title": "CheckOutcome",
+      "type": "object"
+    },
+    "CheckStatus": {
+      "enum": [
+        "passed",
+        "failed",
+        "timed_out",
+        "skipped",
+        "rejected",
+        "error"
+      ],
+      "title": "CheckStatus",
+      "type": "string"
+    },
+    "CiEnvironment": {
+      "additionalProperties": false,
+      "description": "Where the checks ran, so a result can be judged (no network means no ``npm ci``).",
+      "properties": {
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None: the sandbox's default image.",
+          "title": "Image"
+        },
+        "network_mode": {
+          "title": "Network Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "network_mode"
+      ],
+      "title": "CiEnvironment",
+      "type": "object"
+    },
+    "CiFailureCategory": {
+      "description": "Why a check did not pass. Aligned with FR-19 and ``EngineeringCategory`` where they overlap.\n\n``INSTALL_FAILURE``, ``LINT_FAILURE``, ``TEST_FAILURE`` and ``BUILD_FAILURE`` are the checks\nthat ran and failed, by ``CheckKind``; ``COMMAND_FAILURE`` is any other check that failed.\n``RESOURCE_LIMIT`` (killed for memory or disk) is kept apart from ``DOCKER_FAILURE``: the\ncode under test caused it, and the engineering agent can fix it.",
+      "enum": [
+        "INSTALL_FAILURE",
+        "LINT_FAILURE",
+        "TEST_FAILURE",
+        "BUILD_FAILURE",
+        "COMMAND_FAILURE",
+        "TIMEOUT",
+        "POLICY_VIOLATION",
+        "DOCKER_FAILURE",
+        "RESOURCE_LIMIT",
+        "BACKEND_UNAVAILABLE"
+      ],
+      "title": "CiFailureCategory",
+      "type": "string"
+    },
+    "LogExcerpt": {
+      "additionalProperties": false,
+      "description": "The stored part of one output stream. Truncation is never silent.",
+      "properties": {
+        "omitted_chars": {
+          "description": "Characters dropped from the middle (0 if none).",
+          "minimum": 0,
+          "title": "Omitted Chars",
+          "type": "integer"
+        },
+        "original_chars": {
+          "description": "Size of the (redacted) output before capping.",
+          "minimum": 0,
+          "title": "Original Chars",
+          "type": "integer"
+        },
+        "redacted": {
+          "default": false,
+          "description": "Something secret-looking was masked or the text was withheld.",
+          "title": "Redacted",
+          "type": "boolean"
+        },
+        "source_truncated": {
+          "default": false,
+          "description": "The sandbox had already cut this stream at its own output limit.",
+          "title": "Source Truncated",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "Redacted output; when truncated, head + marker + tail.",
+          "title": "Text",
+          "type": "string"
+        },
+        "truncated": {
+          "description": "True when characters were dropped from the middle.",
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "truncated",
+        "original_chars",
+        "omitted_chars"
+      ],
+      "title": "LogExcerpt",
+      "type": "object"
+    },
+    "OutputLimits": {
+      "additionalProperties": false,
+      "description": "The caps applied to each stream stored in this artefact.",
+      "properties": {
+        "head_chars": {
+          "minimum": 0,
+          "title": "Head Chars",
+          "type": "integer"
+        },
+        "max_excerpt_chars": {
+          "exclusiveMinimum": 0,
+          "title": "Max Excerpt Chars",
+          "type": "integer"
+        },
+        "tail_chars": {
+          "minimum": 0,
+          "title": "Tail Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_excerpt_chars",
+        "head_chars",
+        "tail_chars"
+      ],
+      "title": "OutputLimits",
+      "type": "object"
+    },
+    "RunStatus": {
+      "enum": [
+        "passed",
+        "failed",
+        "error"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "UiFinding": {
+      "additionalProperties": false,
+      "description": "One UI consistency violation (``gtaf_factory.factory_common.ui_check``): where, which rule, the fix.",
+      "properties": {
+        "blocking": {
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "fix": {
+          "minLength": 1,
+          "title": "Fix",
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "title": "Line",
+          "type": "integer"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "rule": {
+          "description": "UI-01 ... UI-10.",
+          "minLength": 1,
+          "title": "Rule",
+          "type": "string"
+        },
+        "snippet": {
+          "default": "",
+          "title": "Snippet",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "blocking",
+        "path",
+        "line",
+        "message",
+        "fix"
+      ],
+      "title": "UiFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Content schema for a ``CI_RESULT`` artefact.\n\n``ci-result/2`` adds ``ui_findings``: what the UI consistency check (a host check named\n``ui-consistency``) found, structured, so each blocking violation reaches the Engineer with its\nfix. ``ci-result/1`` artefacts stay valid (no findings).",
+  "properties": {
+    "checks": {
+      "description": "In execution order.",
+      "items": {
+        "$ref": "#/$defs/CheckOutcome"
+      },
+      "minItems": 1,
+      "title": "Checks",
+      "type": "array"
+    },
+    "counts": {
+      "$ref": "#/$defs/CheckCounts"
+    },
+    "duration_seconds": {
+      "minimum": 0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/CiEnvironment"
+    },
+    "failed_required_checks": {
+      "description": "Required checks that did not pass (failed, timed out, rejected, skipped...).",
+      "items": {
+        "type": "string"
+      },
+      "title": "Failed Required Checks",
+      "type": "array"
+    },
+    "full_logs_artefact_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Lineage ID of the artefact holding the full redacted logs.",
+      "title": "Full Logs Artefact Id"
+    },
+    "iteration": {
+      "description": "Engineering-review correction iteration this run validates.",
+      "minimum": 0,
+      "title": "Iteration",
+      "type": "integer"
+    },
+    "output_limits": {
+      "$ref": "#/$defs/OutputLimits"
+    },
+    "required_checks": {
+      "description": "Names of the checks configured as required.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Checks",
+      "type": "array"
+    },
+    "run_id": {
+      "description": "Identifies this validation run.",
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "ci-result/2",
+      "description": "Version of this content format.",
+      "enum": [
+        "ci-result/1",
+        "ci-result/2"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_engineering_run_id": {
+      "description": "Lineage ID (UUID) of the ENGINEERING_RUN artefact whose code was validated.",
+      "title": "Source Engineering Run Id",
+      "type": "string"
+    },
+    "source_engineering_run_version": {
+      "description": "Version of that engineering run at validation time.",
+      "minimum": 1,
+      "title": "Source Engineering Run Version",
+      "type": "integer"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "ui_findings": {
+      "description": "UI consistency violations (blocking first); empty when none or not checked.",
+      "items": {
+        "$ref": "#/$defs/UiFinding"
+      },
+      "title": "Ui Findings",
+      "type": "array"
+    },
+    "workflow_id": {
+      "minLength": 1,
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "workflow_id",
+    "iteration",
+    "source_engineering_run_id",
+    "source_engineering_run_version",
+    "status",
+    "started_at",
+    "ended_at",
+    "duration_seconds",
+    "counts",
+    "required_checks",
+    "failed_required_checks",
+    "checks",
+    "output_limits",
+    "environment"
+  ],
+  "title": "CiResultArtefact",
+  "type": "object"
+}

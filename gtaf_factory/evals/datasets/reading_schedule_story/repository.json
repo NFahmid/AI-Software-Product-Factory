@@ -1,0 +1,12 @@
+{
+  "name": "demo/reading-schedule",
+  "base_branch": "main",
+  "test_command": [
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "local_fixture": "evals/fixtures/reading_schedule",
+  "local_name": "local/reading-schedule"
+}

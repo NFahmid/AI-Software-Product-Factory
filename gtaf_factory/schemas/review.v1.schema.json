@@ -1,0 +1,79 @@
+{
+  "$defs": {
+    "ReviewDecision": {
+      "description": "Allowed Reviewer Agent decisions (SRS FR-11).",
+      "enum": [
+        "passed",
+        "changes_required",
+        "failed"
+      ],
+      "title": "ReviewDecision",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Content schema of a ``REVIEW_REPORT`` written before ``review/2`` (frozen).\n\nField names and the ``decision`` enum follow the SRS's own FR-11 example exactly;\n``security_concerns`` was added later, and ``source_engineering_run_id``\nestablishes the Implementation -> Review traceability link.",
+  "properties": {
+    "blocking_issues": {
+      "description": "Issues that must be fixed before this can pass.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Blocking Issues",
+      "type": "array"
+    },
+    "decision": {
+      "$ref": "#/$defs/ReviewDecision",
+      "description": "Allowed decisions: passed, changes_required, failed."
+    },
+    "non_blocking_issues": {
+      "description": "Issues worth noting but not blocking.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Non Blocking Issues",
+      "type": "array"
+    },
+    "review_id": {
+      "description": "Stable human-readable ID, e.g. 'REV-001'.",
+      "pattern": "^REV-\\d{3,}$",
+      "title": "Review Id",
+      "type": "string"
+    },
+    "security_concerns": {
+      "description": "Security issues identified during review.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Security Concerns",
+      "type": "array"
+    },
+    "source_engineering_run_id": {
+      "description": "The Engineering Run's artefact lineage ID (Artefact.artefact_id, a UUID) this review evaluates \u2014 resolvable via the artefact store.",
+      "title": "Source Engineering Run Id",
+      "type": "string"
+    },
+    "summary": {
+      "description": "Overall review summary.",
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "test_gaps": {
+      "description": "Missing or insufficient test coverage identified.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Test Gaps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "review_id",
+    "decision",
+    "summary",
+    "source_engineering_run_id"
+  ],
+  "title": "ReviewArtefactV1",
+  "type": "object"
+}

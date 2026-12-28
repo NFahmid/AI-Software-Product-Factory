@@ -1,0 +1,74 @@
+# Built into the default sandbox image (sandbox/Dockerfile): Python and its test and lint tools.
+# A project's own dependencies are installed by the install check (the only step with network, the
+# install proxy) with `pip install --user` into /workspace/.pydeps, the PYTHONUSERBASE of every
+# sandbox container (sandbox/command_builder.py): the root filesystem is read-only, so nothing goes
+# to the image's site-packages, and Python finds the user site by itself.
+#
+# Poetry, uv, pdm and pipenv projects export their lock to a requirements file under .pydeps/ (the
+# tool comes from its own toolchain, python-<tool>) and pip installs that: dev and test groups
+# included, no virtual environment to find at check time.
+#
+# A project pinned to Python 3.10, 3.11 or 3.13 (`.python-version`, `requires-python`) runs in an
+# image whose Python comes from the official python image of that version.
+name: python
+description: Python 3 with pytest, ruff and mypy
+builtin: true
+languages: [Python]
+tools: [python, python3, pytest]
+versions:
+  - pin: python
+    default: "3.12"
+    allowed: ["3.10", "3.11", "3.12", "3.13"]
+    match: minor
+    layer:
+      copy_from:
+        - image: "python:{{python}}-slim-bookworm"
+          src: /usr/local/bin
+          dst: /usr/local/bin
+        - image: "python:{{python}}-slim-bookworm"
+          src: /usr/local/lib
+          dst: /usr/local/lib
+        - image: "python:{{python}}-slim-bookworm"
+          src: /usr/local/include
+          dst: /usr/local/include
+      root_steps:
+        - "ldconfig"
+        - "pip install --no-cache-dir --no-compile pytest==8.3.5 ruff==0.16.8 mypy==2.3.1"
+install:
+  command: "pip install --user --no-compile -r requirements.txt"
+  timeout_seconds: 900
+  # Every requirements file the stack detector found for the project (requirements/dev.txt too),
+  # base first, each in its own install step.
+  per_file: "pip install --user --no-compile -r {file}"
+  by_manager:
+    - manager: poetry
+      command: "poetry export --all-groups --all-extras --without-hashes --no-interaction -o .pydeps/poetry-requirements.txt"
+      then: ["pip install --user --no-compile -r .pydeps/poetry-requirements.txt"]
+      optional: ["pip install --user --no-compile --no-deps -e ."]
+    - manager: uv
+      command: "uv export --frozen --all-groups --all-extras --no-hashes --no-emit-project -o .pydeps/uv-requirements.txt"
+      command_without_lockfile: "uv pip compile pyproject.toml --all-extras -o .pydeps/uv-requirements.txt"
+      then: ["pip install --user --no-compile -r .pydeps/uv-requirements.txt"]
+      optional: ["pip install --user --no-compile --no-deps -e ."]
+    - manager: pdm
+      command: "pdm export -f requirements --without-hashes -G :all -o .pydeps/pdm-requirements.txt"
+      then: ["pip install --user --no-compile -r .pydeps/pdm-requirements.txt"]
+      optional: ["pip install --user --no-compile --no-deps -e ."]
+    - manager: pipenv
+      command: "pipenv sync --dev --system"
+      command_without_lockfile: "pipenv install --dev --system --skip-lock"
+  by_file:
+    - file: requirements-dev.txt
+      command: "pip install --user --no-compile -r requirements-dev.txt"
+    - file: requirements.txt
+      command: "pip install --user --no-compile -r requirements.txt"
+    - file: pyproject.toml
+      command: "pip install --user --no-compile -e .[dev,test,tests,testing]"
+      optional: ["pip install --user --no-compile --group dev", "pip install --user --no-compile --group test"]
+    - file: setup.py
+      command: "pip install --user --no-compile -e .[dev,test,tests,testing]"
+junk_dirs: [.pydeps, .pytest_cache, .mypy_cache, .ruff_cache]
+# On a Docker volume per workspace (sandbox/deps.py), like node_modules.
+dependency_dirs:
+  - {name: /.pydeps, markers: [requirements.txt, requirements-dev.txt, pyproject.toml, setup.py, Pipfile]}
+registries: [pypi.org, files.pythonhosted.org]

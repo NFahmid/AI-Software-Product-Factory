@@ -1,0 +1,9 @@
+id: node-npm-node24
+image: ai-factory-node-npm-node24:0.1.0
+toolchains:
+- node-npm
+dockerfile: bundles/node-npm-node24/Dockerfile
+build_script: bundles/node-npm-node24/build_image.sh
+source: rendered
+versions:
+  node: '24'

@@ -1,0 +1,12 @@
+[Unit]
+Description=GTAF factory watchdog (stops the factory, never the other apps, when the server is short of memory or disk)
+After=docker.service
+
+[Service]
+ExecStart=/bin/bash /opt/gtaf/watchdog.sh
+Restart=always
+RestartSec=5
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

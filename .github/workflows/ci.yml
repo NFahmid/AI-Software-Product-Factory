@@ -1,0 +1,65 @@
+# Checks for the factory's own code: the same ones as .gitlab-ci.yml. No secrets are needed: nothing
+# here talks to a real GitLab project, a Docker sandbox or a paid model.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[dev]"
+      - run: ruff check gtaf_factory tests devtools
+      - run: ruff format --check gtaf_factory tests devtools
+      - run: mypy gtaf_factory
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gtaf
+          POSTGRES_PASSWORD: gtaf
+          POSTGRES_DB: gtaf_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gtaf -d gtaf_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://gtaf:gtaf@127.0.0.1:5432/gtaf_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[dev]"
+      # The policy loader refuses policy files others can write.
+      - run: chmod -R go-w gtaf_factory/policies tests/fixtures/policies
+      - run: |
+          git config --global user.email ci@example.invalid
+          git config --global user.name ci
+      - run: alembic upgrade head
+      - run: >
+          python -m pytest -q -p no:cacheprovider
+          -m "not integration and not docker and not docker_proxy and not opencode and not live_llm and not e2e"
+          --ignore=tests/e2e

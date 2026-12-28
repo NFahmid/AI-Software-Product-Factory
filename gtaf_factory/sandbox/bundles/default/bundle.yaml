@@ -1,0 +1,7 @@
+# The default sandbox image: Python tools and Node. Built from sandbox/Dockerfile.
+id: default
+image: ai-factory-sandbox:0.6.0
+builtin: true
+toolchains: [python, node]
+dockerfile: Dockerfile
+build_script: build_image.sh

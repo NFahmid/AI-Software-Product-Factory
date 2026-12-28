@@ -1,0 +1,47 @@
+{
+  "valid": {
+    "review_id": "REV-001",
+    "decision": "changes_required",
+    "blocking_issues": ["Missing null check on the reschedule date input."],
+    "non_blocking_issues": ["Variable naming could be clearer in ScheduleService."],
+    "test_gaps": ["No test for rescheduling to a date in the past."],
+    "security_concerns": [],
+    "summary": "Implementation mostly matches the design; one blocking null-check issue.",
+    "source_engineering_run_id": "44444444-4444-4444-4444-444444444444"
+  },
+  "missing_required_field": {
+    "review_id": "REV-002",
+    "decision": "passed",
+    "blocking_issues": [],
+    "non_blocking_issues": [],
+    "test_gaps": [],
+    "source_engineering_run_id": "44444444-4444-4444-4444-444444444444"
+  },
+  "wrong_type": {
+    "review_id": "REV-003",
+    "decision": "passed",
+    "blocking_issues": "none",
+    "non_blocking_issues": [],
+    "test_gaps": [],
+    "summary": "All checks passed.",
+    "source_engineering_run_id": "44444444-4444-4444-4444-444444444444"
+  },
+  "invalid_enum": {
+    "review_id": "REV-004",
+    "decision": "looks_good_to_me",
+    "blocking_issues": [],
+    "non_blocking_issues": [],
+    "test_gaps": [],
+    "summary": "All checks passed.",
+    "source_engineering_run_id": "44444444-4444-4444-4444-444444444444"
+  },
+  "invalid_reference": {
+    "review_id": "REV-005",
+    "decision": "passed",
+    "blocking_issues": [],
+    "non_blocking_issues": [],
+    "test_gaps": [],
+    "summary": "All checks passed.",
+    "source_engineering_run_id": "not-a-valid-uuid"
+  }
+}

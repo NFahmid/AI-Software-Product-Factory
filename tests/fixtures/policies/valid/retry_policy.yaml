@@ -1,0 +1,57 @@
+# Timeouts, retries and loop limits (see docs/architecture.md, policy engine).
+# Bounds are enforced in code (policy_engine/invariants.py HARD_CAPS); categories
+# that the code treats as non-retryable can never be given max_attempts > 1.
+version: 1
+
+timeouts_seconds:
+  llm_call: 120
+  gitlab_api: 30
+  git_command: 300
+  docker_cli: 60
+  sandbox_agent: 1800
+  sandbox_validation: 600
+  ci_step: 600
+
+retries:
+  # max_attempts counts the first attempt. Categories not listed in by_category are
+  # never retried; listed ones inherit unspecified fields from default.
+  default:     { max_attempts: 3, backoff_base_seconds: 1.0, backoff_factor: 2.0, backoff_max_seconds: 30.0, jitter: true }
+  by_category:
+    RATE_LIMITED:       { max_attempts: 5, backoff_base_seconds: 2.0, backoff_factor: 2.0, backoff_max_seconds: 60.0, jitter: true, honor_retry_after: true }
+    TIMEOUT:            { max_attempts: 2 }
+    NETWORK_ERROR:      { max_attempts: 3 }
+    DOCKER_UNAVAILABLE: { max_attempts: 2 }
+    DOCKER_FAILURE:     { max_attempts: 2 }
+    LLM_API_ERROR:      { max_attempts: 3 }
+    INVALID_RESULT:     { max_attempts: 2 }
+    STAGE_TRANSIENT:    { max_attempts: 4, backoff_base_seconds: 10.0, backoff_factor: 3.0, backoff_max_seconds: 120.0, jitter: true }
+
+schema_validation:
+  max_correction_attempts: 4           # after this, the failure is non-retryable (5 attempts in all)
+
+review_loop:
+  max_engineering_iterations: 5
+  max_granted_iterations: 2
+  on_exhaustion: human_intervention_required   # or: failed
+
+# The engineering step (run_engineering). The attempt numbers above apply to every caller;
+# by_step narrows them for one step. NO_CHANGES is never retried (a hard rule in the code: the
+# same task would give the same empty result), and nothing is retried for GIT_CONFLICT.
+engineering:
+  global_max_retries: 6    # retries of ALL steps of one run together (retry-storm cap)
+  max_resumes: 10          # how often a failed iteration may be resumed (hard cap: 10)
+  by_step:
+    harness:
+      RATE_LIMITED:  { max_attempts: 3 }
+      LLM_API_ERROR: { max_attempts: 3 }
+      TIMEOUT:       { max_attempts: 2 }     # one retry of a timed-out harness run
+
+# The CI gate (validation_engine/gate.py): how a failure the result alone cannot classify
+# is treated. A required check that failed is always correctable (Engineering can fix the code);
+# one the sandbox could not run, or that policy refused, never is. A required check that
+# *timed out* is a judgement call:
+#   correctable      - route back to Engineering (usually a hang or a slow loop in the code);
+#                      the correction loop's iteration limit bounds the retries.
+#   non_correctable  - route to FAILED (use when timeouts mean the sandbox is too slow).
+ci_gate:
+  required_timeout: correctable

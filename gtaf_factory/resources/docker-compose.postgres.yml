@@ -1,0 +1,25 @@
+# The factory's own PostgreSQL, used by `factory setup` when the repository checkout has no
+# docker-compose.yml (a pip-installed factory). Started with: docker compose -p gtaf-factory -f <this file> up -d
+# Override the published port with GTAF_PG_PORT, and the password with GTAF_PG_PASSWORD (set it before the first start:
+# the volume keeps the first one).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gtaf-factory-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gtaf
+      POSTGRES_PASSWORD: ${GTAF_PG_PASSWORD:-gtaf}
+      POSTGRES_DB: gtaf_product_factory
+    ports:
+      - "127.0.0.1:${GTAF_PG_PORT:-5432}:5432"  # this machine only
+    volumes:
+      - gtaf-factory-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gtaf -d gtaf_product_factory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  gtaf-factory-postgres-data:

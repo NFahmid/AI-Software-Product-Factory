@@ -1,0 +1,46 @@
+{
+  "summary": "ReadTrack: a small, local, single-user reading-habit tracker with a command-line interface and a server-rendered web page. Python 3.12, standard library only.",
+  "languages": ["Python"],
+  "domain_model": [
+    {
+      "name": "ReadingSession",
+      "identifier": "id: int (assigned sequentially by `add`, printed by `add`, used by `done ID`)",
+      "fields": ["id: int", "title: str", "scheduled_for: date", "pages: int", "completed: bool"],
+      "evidence_paths": ["readtrack/models.py", "README.md"],
+      "unverified": false
+    },
+    {
+      "name": "ReadingSchedule",
+      "identifier": null,
+      "fields": ["_sessions: dict[int, ReadingSession]"],
+      "evidence_paths": ["readtrack/schedule.py"],
+      "unverified": false
+    }
+  ],
+  "interfaces": [
+    {"kind": "cli", "name": "add TITLE --date YYYY-MM-DD --pages N", "behaviour": "Adds a session and prints its id. Exit 0 ok; 2 invalid input.", "evidence_paths": ["README.md", "readtrack/cli.py"], "unverified": false},
+    {"kind": "cli", "name": "list", "behaviour": "Prints all sessions ordered by date (format pinned by tests/golden/list_output.txt). Exit 0.", "evidence_paths": ["README.md"], "unverified": false},
+    {"kind": "cli", "name": "done ID", "behaviour": "Marks a session completed. ID is an integer. Exit 0 ok; 1 unknown id ('no session with id N' on stderr).", "evidence_paths": ["README.md", "readtrack/cli.py"], "unverified": false},
+    {"kind": "http", "name": "POST /sessions/{id}/done", "behaviour": "Marks a session done and redirects to /; unknown id gives 404.", "evidence_paths": ["README.md", "readtrack/web.py"], "unverified": false}
+  ],
+  "error_conventions": [
+    "CLI exit codes: 0 ok, 1 not found or bad data, 2 invalid input (argparse usage errors also exit 2).",
+    "Errors are printed to stderr; normal output goes to stdout.",
+    "Web: unknown id gives 404, invalid input gives 400 with the form."
+  ],
+  "constraints": [
+    "Python 3.12, standard library only; do not add dependencies.",
+    "Domain code never calls date.today(); only cli.py and web.py read the clock.",
+    "Every dynamic HTML value goes through readtrack.html.h() or table()."
+  ],
+  "non_goals": [
+    "No user accounts, no multi-user use, no concurrent access to the data file.",
+    "No network service beyond the local web page on 127.0.0.1."
+  ],
+  "conventions": [
+    "Code in readtrack/, tests in tests/; small focused changes; type hints everywhere (mypy --strict)."
+  ],
+  "testing": [
+    "Plain pytest functions, one behaviour per test; CLI tests call readtrack.cli.main with a temporary data file."
+  ]
+}

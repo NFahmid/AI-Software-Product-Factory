@@ -1,0 +1,69 @@
+# Example validation checks for a Next.js site (pages router) that reads its data from an API.
+# Copy it to validation_configs/<group>/<project>.yaml for your own repository.
+# Format and rules: docs/validation-engine.md. Checked when loaded, never defaulted.
+#
+# The example project has no test script. It needs the node-npm
+# image (npm included; the default sandbox image has the Node.js runtime only).
+#
+# install : fetches the packages once, through the install proxy (npm registry only).
+# lint    : `next lint` (ESLint config is committed), no network.
+# test    : Node's built-in runner on dependency-free modules (utils/*.js); exits 0 with no tests.
+# build   : `next build`, ADVISORY. Its pages use getStaticProps, which calls the site's API while
+#           building, so the build needs the API host on the install proxy's allow-list and
+#           NEXT_PUBLIC_API_BASE_URL set. No token or secret is written here: without them the
+#           pages fail to prerender and the check reports it without blocking. Set `required: true`
+#           once the API is reachable from the sandbox. Memory is kept low on purpose: a 1 GB
+#           container and a 768 MB Node heap; a build that needs more ends RESOURCE_LIMIT and is
+#           flagged, the limits are not raised.
+version: 1
+stop_on_failure: false
+image: ai-factory-node-npm:0.3.0
+
+checks:
+  - name: install
+    command: npm ci --ignore-scripts --no-audit --no-fund
+    kind: install
+    network: proxy
+    required: true
+    stop_on_failure: true
+    timeout_seconds: 900
+
+  # Advisory: use this while the repository itself still fails lint, or every change would be
+  # blocked by a problem it did not cause. Make it required once lint is clean.
+  - name: lint
+    command: npx next lint
+    kind: lint
+    required: false
+    timeout_seconds: 300
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+
+  - name: test
+    command: node --test
+    kind: test
+    required: true
+    timeout_seconds: 120
+
+  - name: build
+    command: node --max-old-space-size=768 node_modules/next/dist/bin/next build --no-lint
+    kind: build
+    network: proxy
+    required: false
+    timeout_seconds: 900
+    memory: 1g
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+
+# Visual UI check (docs/validation-engine.md, "Visual check"): the preview image installs the
+# dependencies through the preview proxy (npm registry only) and renders the changed pages with
+# `next dev` (no build: `next build` would prerender every page, and every data page calls the
+# site's API). Pages that fetch from the API while rendering need `render_network: proxy` and the
+# API host on PREVIEW_EGRESS_ALLOWLIST; without it they are skipped as references and only the
+# changed page is judged.
+preview:
+  install: npm ci --ignore-scripts --no-audit --no-fund
+  start: npx next dev -p 3000
+  port: 3000
+  ready_path: /404
+  viewports: [[375, 812], [1280, 800]]
+  render_network: none

@@ -1,0 +1,41 @@
+# Keep secrets, history, caches and local environments out of the build context and the image.
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.venv
+.venv_fresh
+venv
+env
+__pycache__
+*.py[cod]
+*.egg-info
+build
+dist
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.coverage*
+htmlcov
+.claude
+.agents
+.aider-desk
+.vscode
+.idea
+
+# Persistent local copies of target repositories.
+local_copies
+
+# Run-time caches and tool output.
+ci-baselines
+graphify-out
+.demo_workflow
+.venv-linux
+
+# Not needed at run time. devtools stays out so the image never offers the dev-only demo commands.
+tests
+docs
+reports
+devtools
+CLAUDE.md

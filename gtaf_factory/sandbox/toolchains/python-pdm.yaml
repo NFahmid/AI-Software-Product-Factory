@@ -1,0 +1,13 @@
+# PDM, to export a PDM project's lock file (with its groups) for pip.
+name: python-pdm
+description: PDM (exports a project's lock file to requirements)
+languages: [Python]
+tools: [pdm]
+executables: [pdm]
+smoke: ["pdm --version"]
+layer:
+  env:
+    PDM_CHECK_UPDATE: "false"
+    PDM_IGNORE_SAVED_PYTHON: "1"
+  root_steps:
+    - "pip install --no-cache-dir --no-compile pdm==2.22.3"

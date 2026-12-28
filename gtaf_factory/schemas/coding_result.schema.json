@@ -1,0 +1,170 @@
+{
+  "$defs": {
+    "CodingStatus": {
+      "enum": [
+        "SUCCESS",
+        "FAILED",
+        "TIMEOUT",
+        "NO_CHANGES"
+      ],
+      "title": "CodingStatus",
+      "type": "string"
+    },
+    "FailureCategory": {
+      "description": "Aligned with the failure categories of FR-19 where they apply.",
+      "enum": [
+        "TIMEOUT",
+        "MODEL_FAILURE",
+        "INVALID_RESULT",
+        "DOCKER_FAILURE",
+        "COMMAND_FAILURE",
+        "NO_CHANGES",
+        "UNKNOWN"
+      ],
+      "title": "FailureCategory",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Normalised outcome of one harness run; failures are values, not exceptions.",
+  "properties": {
+    "changed_files": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Changed Files",
+      "type": "array"
+    },
+    "duration_seconds": {
+      "minimum": 0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "estimated_cost_usd": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Cost Usd"
+    },
+    "exit_code": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exit Code"
+    },
+    "failure_category": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureCategory"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "failure_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Reason"
+    },
+    "harness_name": {
+      "minLength": 1,
+      "title": "Harness Name",
+      "type": "string"
+    },
+    "input_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input Tokens"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "output_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Tokens"
+    },
+    "provider": {
+      "title": "Provider",
+      "type": "string"
+    },
+    "raw_metadata": {
+      "additionalProperties": true,
+      "title": "Raw Metadata",
+      "type": "object"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/CodingStatus"
+    },
+    "stderr": {
+      "default": "",
+      "title": "Stderr",
+      "type": "string"
+    },
+    "stdout": {
+      "default": "",
+      "title": "Stdout",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "started_at",
+    "ended_at",
+    "duration_seconds",
+    "model",
+    "provider",
+    "harness_name"
+  ],
+  "title": "CodingResult",
+  "type": "object"
+}

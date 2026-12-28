@@ -1,0 +1,3 @@
+version: !custom 1
+gates:
+  product_approval: {allowed_decisions: [approve], comment_required_for: []}

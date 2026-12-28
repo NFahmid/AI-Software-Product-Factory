@@ -1,0 +1,61 @@
+# Checks for the factory's own code. Runs on merge requests and on main.
+#
+# The unit suite uses the same marker filter as CONTRIBUTING.md: nothing here talks to a real
+# GitLab project, Docker daemon or paid model, and no secrets are needed.
+
+stages:
+  - lint
+  - test
+
+default:
+  image: python:3.12-slim
+  interruptible: true
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+cache:
+  key:
+    files: [pyproject.toml]
+  paths: [.cache/pip]
+
+.install: &install
+  - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
+  - pip install -q -e ".[dev]"
+
+lint:
+  stage: lint
+  script:
+    - *install
+    - ruff check gtaf_factory tests devtools
+    - ruff format --check gtaf_factory tests devtools
+    - mypy gtaf_factory
+
+unit-tests:
+  stage: test
+  timeout: 2h
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: gtaf
+    POSTGRES_PASSWORD: gtaf
+    POSTGRES_DB: gtaf_ci
+    DATABASE_URL: postgresql+psycopg://gtaf:gtaf@postgres:5432/gtaf_ci
+  script:
+    - *install
+    # The policy loader refuses policy files others can write; a CI checkout may be group-writable.
+    - chmod -R go-w gtaf_factory/policies tests/fixtures/policies
+    - git config --global user.email ci@example.invalid
+    - git config --global user.name ci
+    - alembic upgrade head
+    - >
+      python -m pytest -q -p no:cacheprovider
+      -m "not integration and not docker and not docker_proxy and not opencode and not live_llm and not e2e"
+      --ignore=tests/e2e

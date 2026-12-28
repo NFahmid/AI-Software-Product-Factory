@@ -1,0 +1,9 @@
+version: 1
+timeouts_seconds: {llm_call: 120, gitlab_api: 30, git_command: 300, docker_cli: 60, sandbox_agent: 1800, sandbox_validation: 600, ci_step: 600}
+retries:
+  default: {max_attempts: 3, backoff_base_seconds: 1.0, backoff_factor: 2.0, backoff_max_seconds: 30.0, jitter: true}
+  by_category:
+    TIMEOUT: {max_attempts: 2}
+review_loop: {max_engineering_iterations: 5, on_exhaustion: failed}
+schema_validation: {max_correction_attempts: 2}
+review_loop: {max_engineering_iterations: 3, on_exhaustion: human_intervention_required}

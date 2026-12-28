@@ -1,0 +1,468 @@
+{
+  "$defs": {
+    "CriterionResult": {
+      "additionalProperties": false,
+      "description": "The verdict on one acceptance criterion, with the evidence for it.",
+      "properties": {
+        "criterion_id": {
+          "description": "AC1, AC2, ...: the number of the criterion in the review request.",
+          "pattern": "^AC\\d{1,2}$",
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Why: what the diff or CI result shows.",
+          "maxLength": 300,
+          "minLength": 5,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "description": "Where the evidence is: a changed file, optionally with a line or range ('app.py:12-20'), or a CI check name. Required for 'met'.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "verdict": {
+          "$ref": "#/$defs/CriterionVerdict"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "verdict",
+        "evidence",
+        "evidence_refs"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
+    "CriterionVerdict": {
+      "description": "Verdict on one acceptance criterion in a Review artefact (``review/2``).",
+      "enum": [
+        "met",
+        "not_met",
+        "not_verifiable"
+      ],
+      "title": "CriterionVerdict",
+      "type": "string"
+    },
+    "FindingSeverity": {
+      "description": "How serious a Review issue is, independent of whether it blocks (``review/2``).",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "FindingSeverity",
+      "type": "string"
+    },
+    "IssueCategory": {
+      "description": "What kind of problem a Review issue is (``review/2``).",
+      "enum": [
+        "functional",
+        "test_gap",
+        "design_deviation",
+        "security",
+        "maintainability"
+      ],
+      "title": "IssueCategory",
+      "type": "string"
+    },
+    "ReviewDecision": {
+      "description": "Allowed Reviewer Agent decisions (SRS FR-11).",
+      "enum": [
+        "passed",
+        "changes_required",
+        "failed"
+      ],
+      "title": "ReviewDecision",
+      "type": "string"
+    },
+    "ReviewIndependence": {
+      "additionalProperties": false,
+      "description": "Which model reviewed and which one wrote the code (RQ4), as recorded at review time.\n\nThe Engineering side comes from the Engineering run's own execution record, not from the\ncurrent configuration. ``same_*`` is None when the Engineering side is unknown.",
+      "properties": {
+        "engineering_model": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engineering Model"
+        },
+        "engineering_provider": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engineering Provider"
+        },
+        "policy": {
+          "enum": [
+            "require_different",
+            "prefer_different",
+            "allow_same"
+          ],
+          "title": "Policy",
+          "type": "string"
+        },
+        "reviewer_model": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reviewer Model",
+          "type": "string"
+        },
+        "reviewer_provider": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Reviewer Provider",
+          "type": "string"
+        },
+        "same_model": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Same Model"
+        },
+        "same_provider": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Same Provider"
+        }
+      },
+      "required": [
+        "policy",
+        "reviewer_provider",
+        "reviewer_model"
+      ],
+      "title": "ReviewIndependence",
+      "type": "object"
+    },
+    "ReviewIssue": {
+      "additionalProperties": false,
+      "description": "A defect or weakness the Engineering Agent can act on without seeing anything else.",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/IssueCategory"
+        },
+        "description": {
+          "description": "What is wrong, precisely, and why it matters.",
+          "maxLength": 600,
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Unique within the review, e.g. 'B1' or 'N2'.",
+          "pattern": "^[A-Z]{1,3}-?\\d{1,3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A changed file, optionally with a line or range ('app.py:42'), if any.",
+          "title": "Location"
+        },
+        "severity": {
+          "$ref": "#/$defs/FindingSeverity"
+        },
+        "suggested_fix": {
+          "description": "A concrete change that would resolve it.",
+          "maxLength": 400,
+          "minLength": 10,
+          "title": "Suggested Fix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "severity",
+        "description",
+        "suggested_fix"
+      ],
+      "title": "ReviewIssue",
+      "type": "object"
+    },
+    "SecurityConcern": {
+      "additionalProperties": false,
+      "description": "A security problem seen in the change.",
+      "properties": {
+        "blocking": {
+          "description": "True when it must be fixed before this passes.",
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "description": {
+          "maxLength": 400,
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Z]{1,3}-?\\d{1,3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "suggested_fix": {
+          "maxLength": 400,
+          "minLength": 10,
+          "title": "Suggested Fix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "blocking",
+        "suggested_fix"
+      ],
+      "title": "SecurityConcern",
+      "type": "object"
+    },
+    "TestGap": {
+      "additionalProperties": false,
+      "description": "Behaviour that no test demonstrates.",
+      "properties": {
+        "behaviour": {
+          "description": "The behaviour that is untested.",
+          "maxLength": 300,
+          "minLength": 10,
+          "title": "Behaviour",
+          "type": "string"
+        },
+        "blocking": {
+          "description": "True when the missing test must exist before this passes.",
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "criterion_id": {
+          "anyOf": [
+            {
+              "pattern": "^AC\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The acceptance criterion it belongs to, if one.",
+          "title": "Criterion Id"
+        },
+        "id": {
+          "pattern": "^[A-Z]{1,3}-?\\d{1,3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "suggested_test": {
+          "description": "The test to add: input and expected result.",
+          "maxLength": 300,
+          "minLength": 10,
+          "title": "Suggested Test",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "behaviour",
+        "blocking",
+        "suggested_test"
+      ],
+      "title": "TestGap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Content schema of a ``REVIEW_REPORT`` artefact, version ``review/2`` (the current one).",
+  "properties": {
+    "blocking_issues": {
+      "items": {
+        "$ref": "#/$defs/ReviewIssue"
+      },
+      "maxItems": 20,
+      "title": "Blocking Issues",
+      "type": "array"
+    },
+    "criteria_results": {
+      "description": "Exactly one entry per acceptance criterion of the story.",
+      "items": {
+        "$ref": "#/$defs/CriterionResult"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Criteria Results",
+      "type": "array"
+    },
+    "decision": {
+      "$ref": "#/$defs/ReviewDecision",
+      "description": "Allowed decisions: passed, changes_required, failed."
+    },
+    "independence": {
+      "$ref": "#/$defs/ReviewIndependence"
+    },
+    "iteration": {
+      "description": "The engineering-review iteration reviewed.",
+      "minimum": 1,
+      "title": "Iteration",
+      "type": "integer"
+    },
+    "non_blocking_issues": {
+      "items": {
+        "$ref": "#/$defs/ReviewIssue"
+      },
+      "maxItems": 20,
+      "title": "Non Blocking Issues",
+      "type": "array"
+    },
+    "review_id": {
+      "description": "e.g. 'REV-001'.",
+      "pattern": "^REV-\\d{3,}$",
+      "title": "Review Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "review/2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "security_concerns": {
+      "items": {
+        "$ref": "#/$defs/SecurityConcern"
+      },
+      "maxItems": 20,
+      "title": "Security Concerns",
+      "type": "array"
+    },
+    "source_ci_result_id": {
+      "title": "Source Ci Result Id",
+      "type": "string"
+    },
+    "source_ci_result_version": {
+      "minimum": 1,
+      "title": "Source Ci Result Version",
+      "type": "integer"
+    },
+    "source_design_id": {
+      "title": "Source Design Id",
+      "type": "string"
+    },
+    "source_design_version": {
+      "minimum": 1,
+      "title": "Source Design Version",
+      "type": "integer"
+    },
+    "source_engineering_run_id": {
+      "title": "Source Engineering Run Id",
+      "type": "string"
+    },
+    "source_engineering_run_version": {
+      "minimum": 1,
+      "title": "Source Engineering Run Version",
+      "type": "integer"
+    },
+    "source_story_id": {
+      "title": "Source Story Id",
+      "type": "string"
+    },
+    "source_story_version": {
+      "minimum": 1,
+      "title": "Source Story Version",
+      "type": "integer"
+    },
+    "summary": {
+      "description": "Overall judgement.",
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "test_gaps": {
+      "items": {
+        "$ref": "#/$defs/TestGap"
+      },
+      "maxItems": 20,
+      "title": "Test Gaps",
+      "type": "array"
+    },
+    "workflow_id": {
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision",
+    "criteria_results",
+    "blocking_issues",
+    "non_blocking_issues",
+    "test_gaps",
+    "security_concerns",
+    "summary",
+    "schema_version",
+    "review_id",
+    "workflow_id",
+    "iteration",
+    "source_story_id",
+    "source_story_version",
+    "source_design_id",
+    "source_design_version",
+    "source_engineering_run_id",
+    "source_engineering_run_version",
+    "source_ci_result_id",
+    "source_ci_result_version",
+    "independence"
+  ],
+  "title": "ReviewArtefact",
+  "type": "object"
+}

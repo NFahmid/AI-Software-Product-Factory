@@ -1,0 +1,89 @@
+# Security policy for the AI Software Factory (see docs/architecture.md, policy engine).
+#
+# YAML tunes; code enforces invariants. The five hard restrictions (no push to
+# main/master, no MR approval, no MR merge, no production deployment, no
+# production credentials) are hard-coded in policy_engine/invariants.py and
+# cannot be relaxed here. Lists below are additive to the code minimums.
+# After editing: python -m gtaf_factory.policy_engine validate
+version: 1
+
+branches:
+  required_prefix: "ai-factory/"
+  name_pattern: '^ai-factory/US-\d{3,6}-[a-z0-9]+(-[a-z0-9]+)*$'
+  max_length: 100
+  additional_protected: [dev, develop, production, staging]   # additive; main/master are always protected in code
+  protected_globs: ["release/*", "hotfix/*"]
+  # Branches a Draft merge request may target (exact names). Empty = none allowed. The target
+  # must also be the base branch the Engineering Agent branched from (checked in code).
+  allowed_mr_targets: [dev, main, master]
+  # True: a repository's own base branch (set when the repository is added: its saved connection, or
+  # GITLAB_BASE_BRANCH) may receive a Draft MR without being listed above, so adding a repository needs
+  # no edit here. The base must still be the branch the work was branched from and a protected one.
+  allow_repository_base_as_mr_target: true
+  # The MR goes here when the repository has this branch, otherwise to the branch the Engineering
+  # Agent branched from (which must also be allowed). Must be one of allowed_mr_targets.
+  preferred_mr_target: main
+
+commands:
+  max_args: 64
+  max_arg_length: 8192
+  require_bare_executable: true        # no "/" in the executable; "./script.sh" and "/usr/bin/x" are rejected
+  contexts:
+    validation:                        # repo-defined build/lint/test checks
+      allowed_executables: [python, python3, pytest, pip, pip3, ruff, mypy, black, flake8, npm, node]
+    agent_shell:                       # ADVISORY: what the coding harness is asked to allow; the container is the real boundary
+      allowed_executables: [python, python3, pytest, pip, pip3, ruff, mypy, npm, node, git, ls, cat, grep, find, sed, head, tail, wc, diff, mkdir, cp, mv, rm, touch, echo, sort]
+      allowed_git_subcommands: [status, diff, log, show, ls-files, rev-parse, blame]
+    harness:                           # how the factory launches the coding agent inside the sandbox
+      allowed_executables: [opencode]
+    preview_session:                   # the project's own dev server and install, run for the person to browse (local copies)
+      allowed_executables: [npm, npx, pnpm, yarn, node]
+  denied_executables: [docker, podman, nerdctl, kubectl, helm, terraform, ansible, sudo, su, doas, ssh, scp, sftp, rsync, nc, ncat, netcat, telnet, curl, wget, sh, bash, zsh, dash, fish, csh, ksh, cmd, powershell, pwsh, eval, exec, chroot, mount, umount, nsenter, unshare, setcap, gh, glab, aws, gcloud, az]
+  denied_patterns:                     # regexes over " ".join(argv)
+    - '\brm\s+(-\S+\s+)*(/|~|\.\.|\.git)(\s|/|$)'   # destructive rm of root, home, parent, .git
+    - '\|\s*(ba|z|da)?sh\b'                           # pipe into a shell
+    - ':\(\)\s*\{'                                    # fork bomb
+    - '/var/run/docker\.sock'
+    - '--privileged'
+    - '\bgit\s+(push|remote|config|fetch|pull|clone|reset\s+--hard)\b'
+    - '--force'
+    - 'glpat-'
+    - '(?i)authorization:'
+
+tools:
+  agents:
+    product_manager: { allowed: [] }
+    designer:        { allowed: [] }
+    engineer:        { allowed: [file_read, file_write, file_edit, shell, git_read], shell_context: agent_shell }
+    reviewer:        { allowed: [] }       # receives diff and results as artefacts; no tools
+
+credentials:
+  components:
+    gitlab_module:     { allowed: [GITLAB_READ_TOKEN, GITLAB_WRITE_TOKEN, GITLAB_MR_TOKEN] }
+    llm_client:        { allowed: [OPENROUTER_API_KEY] }
+    database:          { allowed: [DATABASE_URL] }
+    agents:            { allowed: [] }
+    sandbox_container: { allowed: [OPENROUTER_API_KEY] }   # only via SandboxSpec.secret_env
+  additional_production_patterns: []
+
+sandbox:
+  # max_workspace_bytes: a full-stack repository's installed packages live in the workspace
+  # (node_modules, Python packages under .pydeps), so the disk-fill guard is 6 GiB, not 1.
+  limits:       { memory: 2g, cpus: 2, pids: 256, nofile: 1024, tmpfs_size: 256m, max_workspace_bytes: 6442450944, max_output_bytes: 1000000 }
+  # A SandboxSpec may tighten, never exceed. Memory, cpus and pids above `limits` are what a toolchain's
+  # resource profile (sandbox/toolchains/*.yaml `resources`) may ask for: an Android Gradle build
+  # needs about 6 GB and hundreds of threads. Nothing gets more unless its config says so.
+  ceilings:     { memory: 6g, cpus: 4, pids: 2048, timeout_seconds: 1800 }
+  network:      { default_mode: none, agent_step_mode: proxy, egress_allowlist: [openrouter.ai] }
+  git_read_only: true
+  max_file_bytes: 5242880
+  additional_forbidden_file_patterns: ["*.kdbx", "credentials.json", ".npmrc", ".pypirc", ".netrc", "*.tfstate", "kubeconfig", "*service-account*.json", "*.keystore", "*.jks", "key.properties", ".gitattributes", ".gitmodules"]
+  # Repository paths a coding run may not change (patterns: policy_engine/paths.py); `.git` is always forbidden in code.
+  forbidden_change_paths: [".gitlab-ci.yml", ".gitlab/**", ".github/**", ".circleci/**", "Jenkinsfile", ".travis.yml", "azure-pipelines.yml", "bitbucket-pipelines.yml", ".drone.yml"]
+
+# A pushed change set that waits for a person before CI runs on it (engineering/risky_changes.py):
+# deleted tests, many deleted files, changed install scripts or dependencies, changed build files.
+# Defaults live in policy_engine/models.py (RiskyChangesSection); listed here to be visible.
+risky_changes:
+  enabled: true
+  max_deleted_files: 10

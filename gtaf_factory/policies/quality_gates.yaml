@@ -1,0 +1,59 @@
+# Quality gates added by the factory improvement plan.
+#
+# Each gate has a mode:
+#   off       - the check does not run;
+#   advisory  - it runs and reports: its findings are shown to the Engineer, the Reviewer and the
+#               person reading the MR, but it never blocks the CI gate (an optional check);
+#   blocking  - it is a required check: a blocking finding fails CI and sends the work back to the
+#               Engineer through the existing correction loop.
+#
+# Every gate starts as advisory. It is made blocking only after its false-positive rate has been
+# measured, because a blocking check spends the engineering iteration budget
+# (policies/retry_policy.yaml: review_loop.max_engineering_iterations).
+version: 1
+
+gates:
+  diff_hygiene:
+    mode: advisory
+    # A file whose changed lines differ only in whitespace or indentation, at least this many of
+    # them and at least this share of the file's change, is reported as diff noise.
+    whitespace_min_lines: 20
+    whitespace_min_ratio: 0.3
+
+  # The change's tests run against the base production code (validation_engine/checks/tests_on_base.py):
+  # a new-behaviour test that passes there does not test the change.
+  tests_discriminate:
+    mode: advisory
+
+  # Scenario runs on the base and the head build (validation_engine/runtime): a difference the
+  # story did not declare is reported.
+  behaviour_diff:
+    mode: advisory
+
+  # Every other class that uses a class the change touched must appear in a design scenario or a
+  # changed test (validation_engine/checks/change_impact.py, IM-01). It found the Timeline book that
+  # lost Previous/Next when ReadingView was rewritten.
+  impact_coverage:
+    mode: advisory
+
+  # A change that adds a fetch() with its own authorisation although the project has a shared helper
+  # that sends the token and renews the session, or a story about the session that leaves a file
+  # calling fetch() around that helper (validation_engine/checks/helper_bypass.py, HB-01, HB-02). It
+  # found whiteboardService.ts in a school app: a story asked the whiteboard to renew the session like
+  # the other pages and the change added a second mechanism instead of fixing that file.
+  helper_bypass:
+    mode: advisory
+
+  # Added code that repeats a decimal literal already in the file, or uses a name that an existing
+  # nearby line scales without that scale (DL-01, DL-02). It found BH computed by plain subtraction
+  # beside AH computed with x1.03.
+  duplicate_logic:
+    mode: advisory
+
+  # Every route of a Django project called as anonymous and as each role, on the change and on the
+  # base commit, in the sandbox (validation_engine/checks/access_probe.py, AP-01..AP-03): a route
+  # the change opened or closed to a role, and routes that change data and answer anyone. It is the
+  # check that would have found the open sibling actions, the lost read and the unowned copy of the
+  # school-app access-control merge requests. Needs the project's dependencies (the install check).
+  access_probe:
+    mode: advisory

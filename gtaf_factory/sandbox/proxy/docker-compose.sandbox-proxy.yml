@@ -1,0 +1,83 @@
+# Egress proxy stack for sandbox "proxy" network mode.
+#
+#   docker compose -f sandbox/proxy/docker-compose.sandbox-proxy.yml up -d --build
+#
+# Sandbox containers join ai-factory-sandbox-net, which is internal (no route to
+# the outside). The proxy is attached to both that network and an ordinary one,
+# so it is the only way out, and it only forwards to allowlisted domains.
+#
+# Preview sessions (the running app of a local copy) have two more networks, defined below:
+# ai-factory-preview-serve-net (internal, the app) and ai-factory-preview-gateway-egress (ordinary,
+# only so the gateway's loopback-bound port works). No service here uses them: the factory starts
+# the containers itself, so `docker compose up` only creates the networks.
+#
+# The preview proxy does the same for the visual UI check's dependency install
+# (ai-factory-preview image): its own internal network, ai-factory-preview-net,
+# and only the npm registry. The coding sandbox never joins that network, so
+# widening one allowlist never widens the other.
+name: ai-factory-sandbox-proxy
+
+services:
+  ai-factory-egress-proxy:
+    build:
+      context: .
+    image: ai-factory-egress-proxy:0.2.1
+    container_name: ai-factory-egress-proxy
+    environment:
+      EGRESS_ALLOWLIST: ${SANDBOX_EGRESS_ALLOWLIST:-openrouter.ai}
+    networks:
+      - sandbox
+      - egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=16m,uid=31,gid=31
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 128m
+    restart: unless-stopped
+
+  ai-factory-preview-proxy:
+    build:
+      context: .
+    image: ai-factory-egress-proxy:0.2.1
+    container_name: ai-factory-preview-proxy
+    environment:
+      EGRESS_ALLOWLIST: ${PREVIEW_EGRESS_ALLOWLIST:-registry.npmjs.org,pub.dev}
+      # PORT=host: a plain-HTTP mirror port that forwards only to that (allow-listed) registry.
+      # npm installs use it directly (PREVIEW_NPM_REGISTRY_URL): through the forward proxy npm
+      # opens a tunnel per download and runs out of memory on a large project.
+      EGRESS_MIRRORS: ${PREVIEW_EGRESS_MIRRORS:-8889=registry.npmjs.org}
+    networks:
+      - preview
+      - egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=16m,uid=31,gid=31
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 128m
+    restart: unless-stopped
+
+networks:
+  preview:
+    name: ai-factory-preview-net
+    internal: true
+  # The running app of a local copy (preview sessions): the app container joins this internal
+  # network (no route out, no proxy); the gateway joins it and the ordinary network below so its
+  # one published port (127.0.0.1 only) reaches the app. See sandbox/gateway.py.
+  preview-serve:
+    name: ai-factory-preview-serve-net
+    internal: true
+  preview-gateway-egress:
+    name: ai-factory-preview-gateway-egress
+  sandbox:
+    name: ai-factory-sandbox-net
+    internal: true
+  egress:
+    name: ai-factory-sandbox-egress

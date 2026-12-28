@@ -1,0 +1,8 @@
+[Unit]
+Description=GTAF factory on its dedicated machine (CLI, API and automation service)
+
+[Slice]
+# The VM runs only the factory: generous limits, so heavy builds do not end as RESOURCE_LIMIT.
+MemoryHigh=6G
+MemoryMax=7G
+CPUQuota=380%

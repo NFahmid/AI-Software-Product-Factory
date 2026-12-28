@@ -1,0 +1,53 @@
+# Example validation checks for a Flutter app.
+# Copy it to validation_configs/<group>/<project>.yaml for your own repository.
+# Format and rules: docs/validation-engine.md. Checked when loaded, never defaulted.
+#
+# The app is built and tested with the Flutter SDK, which the default sandbox image does not have:
+# `image` names the Flutter image (sandbox/bundles/dart-flutter/build_image.sh), pinned to the project's own
+# SDK version (.fvmrc: 3.32.6). Its packages come from pub.dev, which a check cannot reach, so the
+# `install` check fetches them once, through the install proxy (pub.dev must be on
+# PREVIEW_EGRESS_ALLOWLIST), into the image's shared package-cache volume; analysis and tests then run
+# with no network.
+#
+# analyze and test are not marked `parallel`: measured on Docker Desktop for Windows (bind-mounted
+# workspace), running them together took 113 s against 70 s one after the other.
+#
+# `flutter build apk` (the project's CI) needs the Android SDK and is not run here.
+version: 1
+stop_on_failure: false
+image: ai-factory-flutter:0.2.0
+
+checks:
+  - name: install
+    command: flutter pub get --enforce-lockfile
+    kind: install
+    network: proxy
+    required: true
+    # Nothing after it can pass without the packages: skip analyze and test if it fails.
+    stop_on_failure: true
+    timeout_seconds: 600
+
+  # Blocks on errors only: the app already has dozens of infos and warnings (deprecated APIs,
+  # unused imports), and a change must not add an error.
+  - name: analyze
+    command: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
+    kind: lint
+    required: true
+    timeout_seconds: 600
+
+  - name: test
+    command: flutter test --no-pub
+    kind: test
+    required: true
+    timeout_seconds: 600
+
+# Visual check for a Flutter app (docs/validation-engine.md, "Flutter preview"). The app itself cannot
+# start headless (Firebase, notifications, background fetch and SQLite are set up in main()), so its
+# screens are drawn by its own widget tests in the Flutter image, with no network: the factory finds
+# the widgets a change touched, runs the tests in `test/` that draw them, screenshots each at a
+# phone-sized screen, flags overflows, and asks a vision model whether the screens show what the story
+# asks. A change that touches a widget no test draws is reported as skipped, with the widget's name.
+preview:
+  kind: flutter
+  test_dir: test
+  viewports: [[375, 812]]

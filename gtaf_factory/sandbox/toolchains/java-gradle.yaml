@@ -1,0 +1,88 @@
+# Java and Kotlin with Gradle (Ktor, Spring Boot, plain JVM libraries, and the Gradle half of an
+# Android app: the Android SDK is the companion toolchain java-gradle-android).
+#
+# The JDK and Gradle come from the official gradle image of the versions the repository asks for:
+# the JDK major from `.java-version`, `jvmTarget` / toolchain / `sourceCompatibility`, and Gradle
+# from gradle/wrapper/gradle-wrapper.properties. The repository's own `./gradlew` is never run (its
+# jar would download and execute code the sandbox never vetted): a command written with it runs
+# `gradle` of the same version instead, and checks run with `--offline` after the install step
+# (the only one with a network: the install proxy) has fetched every dependency into the
+# Gradle home on a Docker volume.
+name: java-gradle
+description: Java and Kotlin with Gradle (build, unit tests, lint)
+languages: [Java, Kotlin]
+tools: [gradle]
+executables: [gradle, java, javac]
+aliases:
+  ./gradlew: gradle
+  gradlew: gradle
+offline_flags:
+  gradle: --offline
+versions:
+  - pin: java
+    default: "17"
+    allowed: ["11", "17", "21"]
+    match: major
+  - pin: gradle
+    default: 8.10.2
+    match: exact
+resources:
+  memory: 6g
+  cpus: 4
+  pids: 2048
+  install_timeout_seconds: 1800
+  check_timeout_seconds: 1800
+install:
+  command: "gradle test --continue"
+  # The install runs the real build (compilation, test runtime, annotation processors) so that
+  # everything later is offline; a failing test is the repository's own state, not a setup fault.
+  tolerate_failure: true
+  timeout_seconds: 1800
+  by_manager:
+    - manager: gradle
+      command: "gradle test --continue"
+    - manager: gradle-android
+      command: "gradle assembleDebug --continue"
+      then: ["gradle test --continue"]
+junk_dirs: [.gradle, .kotlin]
+junk_files: [local.properties]
+# `build/` is real source in other projects: junk only where a Gradle settings file says Gradle.
+root_junk:
+  - marker: settings.gradle.kts
+    names: [build]
+    exclude_patterns: [/build/]
+  - marker: settings.gradle
+    names: [build]
+    exclude_patterns: [/build/]
+dependency_dirs:
+  - {name: /.gradle, markers: [settings.gradle, settings.gradle.kts, build.gradle, build.gradle.kts]}
+registries:
+  - repo.maven.apache.org
+  - repo1.maven.org
+  - plugins.gradle.org
+  - plugins-artifacts.gradle.org
+  - services.gradle.org
+  - downloads.gradle.org
+  - maven.google.com
+smoke: ["gradle --version"]
+layer:
+  apt_packages: [ca-certificates]
+  copy_from:
+    - image: "gradle:{{gradle}}-jdk{{java}}"
+      src: /opt/java/openjdk
+      dst: /opt/java/openjdk
+    - image: "gradle:{{gradle}}-jdk{{java}}"
+      src: /opt/gradle
+      dst: /opt/gradle
+  root_steps:
+    - "java --version && GRADLE_USER_HOME=/tmp/gradle-home gradle --version"
+  env:
+    JAVA_HOME: /opt/java/openjdk
+    GRADLE_HOME: /opt/gradle
+    GRADLE_USER_HOME: /workspace/.gradle
+    # One build JVM and no daemon: the container ends with the command. The Kotlin compiler runs
+    # in the build JVM instead of a second, long-lived one.
+    GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.console=plain -Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.workers.max=4 -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process
+  path:
+    - /opt/java/openjdk/bin
+    - /opt/gradle/bin

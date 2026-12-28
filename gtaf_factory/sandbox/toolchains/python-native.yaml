@@ -1,0 +1,24 @@
+# A compiler and the client libraries that Python packages built from source need on install
+# (psycopg2, mysqlclient, python-ldap, pyodbc ...). Added to the image only for a project that
+# lists such a package; the libraries stay in the image so the built extension runs.
+name: python-native
+description: C compiler and database client libraries for Python packages built from source
+languages: [Python]
+tools: [pg_config]
+executables: [pg_config]
+smoke: ["pg_config --version"]
+layer:
+  apt_packages:
+    - build-essential
+    - pkg-config
+    - libpq-dev
+    - default-libmysqlclient-dev
+    - libffi-dev
+    - libssl-dev
+    - libxml2-dev
+    - libxslt1-dev
+    - libjpeg-dev
+    - zlib1g-dev
+    - libldap2-dev
+    - libsasl2-dev
+    - unixodbc-dev

@@ -1,0 +1,124 @@
+[project]
+name = "gtaf-product-factory"
+version = "0.1.0"
+description = "AI Software Factory: turns a plain-language request into a reviewed Draft merge request"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Greentech Apps Foundation", email = "contact@gtaf.org" }]
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "langgraph>=1.2,<2.0",
+    "httpx>=0.27",
+    "python-gitlab>=5.0",
+    "jsonschema>=4.23",
+    "pyyaml>=6.0",
+    "rich>=13.9",
+    "typer>=0.12",
+    "prompt_toolkit>=3.0.47",
+    # Repository connection credentials live in the OS credential store, never in a file or the DB.
+    "keyring>=25.7,<26",
+    # Windows has no system time-zone database; zoneinfo needs this to know a named zone.
+    "tzdata>=2024.1; sys_platform == 'win32'",
+    # Where the factory keeps its files (config, local copies) when it is installed, not checked out.
+    "platformdirs>=4.2",
+]
+
+[project.urls]
+Homepage = "https://gtaf.org"
+Repository = "https://github.com/NFahmid/AI-Software-Product-Factory"
+GitLab = "https://gitlab.com/greentech/ai-software-product-factory"
+
+[project.scripts]
+factory = "gtaf_factory.cli.entry:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-mock>=3.14",
+    "responses>=0.25",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# One namespace: everything lives under ``gtaf_factory`` so it cannot collide with another
+# project's ``api``, ``cli`` or ``database`` package in the same environment.
+include = ["gtaf_factory*"]
+
+[tool.setuptools.package-data]
+# Data the code reads at run time: the Alembic config and migrations template, the settings
+# and PostgreSQL templates ``factory setup`` copies out, policies, schemas, the stack registry's
+# toolchains and bundles, the sandbox proxy files and the review viewer's static page.
+gtaf_factory = [
+    "alembic.ini",
+    "resources/*",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.json",
+    "**/*.toml",
+    "**/*.mako",
+    "**/*.sh",
+    "**/*.conf",
+    "**/*.service",
+    "**/*.timer",
+    "**/*.slice",
+    "**/*.template",
+    "**/*.html",
+    "**/*.css",
+    "**/*.js",
+    "**/Dockerfile*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+# local_copies/: clones of target repositories; never collected as factory tests.
+norecursedirs = [".*", "build", "dist", "venv", "*.egg", "node_modules", "local_copies"]
+markers = [
+    "integration: talks to a real external service, GitLab or OpenCode (skipped unless configured)",
+    "opencode: runs the real OpenCode CLI against a real model (skipped unless OPENCODE_IT_MODEL is set)",
+    "docker: needs a real Docker daemon and the sandbox image (skipped otherwise)",
+    "docker_proxy: needs the sandbox egress proxy stack and outbound internet",
+    "e2e: end-to-end against the disposable demo repo and real Docker (E2E_STRICT=1 fails instead of skipping)",
+    "live_llm: calls a real model and costs money (skipped unless REVIEWER_LIVE_TEST=1 and an API key are set)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# evals/fixtures: small example repositories the agent works on, not part of this code base.
+extend-exclude = ["gtaf_factory/database/migrations/versions", "gtaf_factory/evals/fixtures", "local_copies"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# E501: the formatter wraps code; long strings and comments (module paths gained a "gtaf_factory." prefix) stay.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI's Depends(...) in a parameter default is the documented,
+# required pattern for its dependency-injection system, not a mutable-
+# default-argument bug — https://fastapi.tiangolo.com/tutorial/dependencies/
+"gtaf_factory/api/routes/*.py" = ["B008"]
+# Fixtures imported from another test package are re-declared as test parameters (pytest idiom).
+"tests/test_logging_setup.py" = ["F811"]
+
+[tool.mypy]
+# 3.12: numpy (a transitive dependency) ships stubs written in 3.12 syntax, which mypy refuses to
+# read under a 3.11 target. Runtime support (requires-python) is still 3.11+.
+python_version = "3.12"
+ignore_missing_imports = true
+exclude = ["^local_copies/"]

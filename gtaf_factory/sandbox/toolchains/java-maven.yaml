@@ -1,0 +1,44 @@
+name: java-maven
+description: 'Java toolchain with Maven: build, test and manage dependencies'
+languages:
+- Java
+tools:
+- mvn
+- java
+executables:
+- mvn
+- java
+- javac
+install:
+  command: '{tool} -B -ntp test -Dmaven.test.failure.ignore=true'
+  timeout_seconds: 1800
+junk_dirs:
+- .m2
+- target
+registries:
+- repo.maven.apache.org
+smoke:
+- mvn --version
+- java --version
+layer:
+  args:
+    JAVA_VERSION: '21'
+    MAVEN_VERSION: 3.9.9
+  apt_packages:
+  - ca-certificates
+  copy_from:
+  - image: maven:3.9.9-eclipse-temurin-21
+    src: /opt/java
+    dst: /opt/java
+  - image: maven:3.9.9-eclipse-temurin-21
+    src: /usr/share/maven
+    dst: /opt/maven
+  root_steps:
+  - java --version && mvn --version
+  env:
+    JAVA_HOME: /opt/java/openjdk
+    MAVEN_HOME: /opt/maven
+    MAVEN_OPTS: -Dmaven.repo.local=/workspace/.m2/repository -Dmaven.resolver.transport=wagon -Djansi.tmpdir=/workspace
+  path:
+  - /opt/java/openjdk/bin
+  - /opt/maven/bin

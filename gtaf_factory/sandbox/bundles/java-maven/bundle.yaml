@@ -1,0 +1,7 @@
+id: java-maven
+image: ai-factory-java-maven:0.1.0
+toolchains:
+- java-maven
+dockerfile: bundles/java-maven/Dockerfile
+build_script: bundles/java-maven/build_image.sh
+source: rendered

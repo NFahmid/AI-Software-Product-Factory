@@ -1,0 +1,5 @@
+# Built into the default sandbox image (sandbox/Dockerfile): the Node.js runtime (no npm).
+name: node
+description: Node.js runtime for node --test and node --check
+builtin: true
+languages: [JavaScript]

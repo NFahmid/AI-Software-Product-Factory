@@ -1,0 +1,29 @@
+[Unit]
+Description=GTAF factory automation service (takes ClickUp backlog tasks while full automation is ON)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+# Runs all the time; while the main-menu switch "Full automation" is OFF it only writes a heartbeat.
+User=ubuntu
+Group=docker
+SupplementaryGroups=docker
+Slice=gtaf-factory.slice
+Environment=GTAF_FACTORY_HOME=/var/lib/gtaf-factory
+Environment=GTAF_FACTORY_ENV=/etc/gtaf-factory/env
+Environment=PATH=/home/ubuntu/.opencode/bin:/opt/gtaf-factory/venv/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/var/lib/gtaf-factory
+ExecStart=/opt/gtaf-factory/venv/bin/factory automation serve --runner-id %H-automation
+# SIGTERM: the current step finishes, the task's lease is released, then the process exits. A
+# coding-agent attempt may take up to OPENCODE_TIMEOUT_SECONDS (1200 s), so wait that long.
+KillSignal=SIGTERM
+TimeoutStopSec=1260
+Restart=on-failure
+RestartSec=30
+# The factory itself; the sandbox containers have their own Docker limits.
+MemoryHigh=1500M
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

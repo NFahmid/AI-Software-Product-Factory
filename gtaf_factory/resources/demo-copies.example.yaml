@@ -1,0 +1,43 @@
+# Demo copies for the post-workflow evaluation (SELF_IMPROVE_ENABLED=true).
+#
+# Copy this file to the path in SELF_IMPROVE_DEMO_CONFIG (default: the per-user data folder,
+# e.g. ~/.local/share/gtaf-factory/self-improve/demo-copies.yaml). It is per machine: paths and
+# hosts differ between your PC and the server, so it never goes into the repository.
+#
+# A demo copy is a working clone of the target repository that YOU have already set up to run:
+# its .env / API keys (staging or read-only only: the code under test can read them), installed
+# toolchain, and a free port. After a workflow opens its draft MR, the factory:
+#   locks the copy -> fetches the workflow's branch -> copies the change in (backing up every
+#   touched file) -> installs (only if dependency files changed) -> builds -> starts the app ->
+#   walks the acceptance criteria in a browser -> stops the app -> restores the copy exactly ->
+#   rebuilds if needed -> unlocks.
+# If the factory dies half way, the next evaluation restores the copy first.
+#
+# Commands are one program with arguments (a string split like a shell would, or a list); no
+# pipes, no &&. Use a small script in the copy if you need more.
+
+acme/bookreader/bookreader-web:
+  kind: web                       # web | mobile (mobile: judged from code only)
+  location: local                 # local | ssh
+  # host: ubuntu@demo-server      # for location: ssh (key-based login; no password prompts)
+  path: /home/me/demo/bookreader-web  # the configured clone
+  git_remote: origin              # where the workflow's branch is fetched from
+  install: npm ci --no-audit --no-fund
+  build: npm run build
+  start: npx next start -p 3100
+  url: http://127.0.0.1:3100
+  health_path: /
+  routes: [/, /about]             # always checked; the walk finds the rest from the criteria
+  install_timeout_s: 900
+  build_timeout_s: 1800
+  ready_timeout_s: 180
+  # On a shared server, run the app in a container that only gets the copy and its env file:
+  # container: docker
+  # image: node:20-bookworm-slim
+  # env_file: .env.local          # relative to path
+  # container_port: 3100
+  # memory: 3g
+  # cpus: "2"
+  # A standing deployment: stop it during the check and start it again afterwards.
+  # pause: sudo systemctl stop bookreader-demo
+  # resume: sudo systemctl start bookreader-demo

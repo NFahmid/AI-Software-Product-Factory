@@ -1,0 +1,14 @@
+# Poetry, to export a Poetry project's lock file (with its dev groups) for pip. Installed into the
+# image's Python at build time; the project's own packages are installed later, into the user site.
+name: python-poetry
+description: Poetry (exports a project's lock file to requirements)
+languages: [Python]
+tools: [poetry]
+executables: [poetry]
+smoke: ["poetry --version"]
+layer:
+  env:
+    POETRY_VIRTUALENVS_CREATE: "false"
+    POETRY_NO_INTERACTION: "1"
+  root_steps:
+    - "pip install --no-cache-dir --no-compile poetry==2.1.1 poetry-plugin-export==1.9.0"

@@ -1,0 +1,69 @@
+# Dart and Flutter. The Flutter SDK is added to the default sandbox image as a layer, so it combines
+# with the Python and Node layers (a Flutter app next to a Django or FastAPI API, or a Next.js admin,
+# runs in one image). Dependencies come from pub.dev, which the sandbox cannot reach while it runs
+# checks, so the install step (the only one with a network: the install proxy) fetches them once into
+# the shared package cache volume and every other command reads them with --no-pub.
+#
+# The version follows the repository: `.fvmrc`, `pubspec.yaml` (environment.flutter), or the Flutter
+# release that ships the Dart SDK `environment.sdk` asks for. The release archive is taken from
+# Google's release bucket and its sha256 is checked against the one Google publishes next to it
+# (releases_linux.json). A two-part version (3.35) is the newest stable patch of that minor.
+#
+# What it contains, and what it deliberately does not: the engine artifacts `flutter test` and
+# `flutter analyze` need, already downloaded, so a check runs with no network; NOT the Android SDK,
+# Gradle or Xcode (`flutter build apk` / `flutter run` are not possible here).
+name: dart-flutter
+description: Dart and Flutter (analyze and test; no Android SDK, Xcode or emulator)
+languages: [Dart]
+tools: [flutter, dart]
+launchers: [fvm]
+executables: [flutter, dart]
+versions:
+  - pin: flutter
+    default: 3.32.6
+    match: exact
+install:
+  command: "{tool} pub get"
+  lockfile: pubspec.lock
+  lockfile_flag: --enforce-lockfile
+  timeout_seconds: 900
+adaptations:
+  - {tool: flutter, subcommands: [analyze, test], add_flag: --no-pub}
+junk_dirs: [.dart_tool, .pub-cache]
+junk_files: [local.properties]
+root_junk:
+  - marker: pubspec.yaml
+    names: [build, .flutter-plugins, .flutter-plugins-dependencies]
+    exclude_patterns: [/build/, /.flutter-plugins, /.flutter-plugins-dependencies]
+registries: [pub.dev]
+smoke: ["flutter --version", "dart --version"]
+layer:
+  apt_packages: [curl, unzip, xz-utils, zip, file, libglu1-mesa, libgl1]
+  env:
+    FLUTTER_ROOT: /opt/flutter
+    FLUTTER_SUPPRESS_ANALYTICS: "true"
+    DART_SUPPRESS_ANALYTICS: "true"
+    PUB_ENVIRONMENT: ai_factory
+    PUB_CACHE: /opt/pub-cache
+    CI: "true"
+  path:
+    - /opt/flutter/bin
+    - /opt/flutter/bin/cache/dart-sdk/bin
+  root_steps:
+    - "git config --system --add safe.directory '*'"
+    - "python3 -c \"import hashlib,json,tarfile,urllib.request as u;b='https://storage.googleapis.com/flutter_infra_release/releases/';v='{{flutter}}';r=[x for x in json.load(u.urlopen(b+'releases_linux.json'))['releases'] if x['channel']=='stable' and (x['version']==v or x['version'].startswith(v+'.'))][0];f='/tmp/flutter.tar.xz';u.urlretrieve(b+r['archive'],f);assert hashlib.sha256(open(f,'rb').read()).hexdigest()==r['sha256'];tarfile.open(f).extractall('/opt')\" && rm /tmp/flutter.tar.xz"
+    - "mkdir -p /opt/pub-cache /cache/packages && chown -R 10001:10001 /opt/flutter /opt/pub-cache"
+  user_steps:
+    - "flutter config --no-analytics --no-cli-animations && flutter precache --universal"
+    - "mkdir -p /tmp/warmup && cd /tmp/warmup && flutter create --no-pub --project-name warmup . >/dev/null && PUB_CACHE=/tmp/warmup/.pub-cache flutter pub get >/dev/null && PUB_CACHE=/tmp/warmup/.pub-cache flutter test --no-pub && PUB_CACHE=/tmp/warmup/.pub-cache flutter analyze --no-pub >/dev/null"
+    - "cd / && rm -rf /tmp/warmup /home/sandbox/.pub-cache /home/sandbox/.config /home/sandbox/.dart* /home/sandbox/.flutter*"
+  # From here on the project's packages go to the shared cache volume the runner mounts (writable for
+  # the install step only). The SDK's own tool packages stay in /opt/pub-cache, where the warm-up
+  # resolved them: the tool checks that they exist before every run.
+  final_env:
+    PUB_CACHE: /cache/packages/pub
+    # The SDK's startup script would rewrite bin/cache/engine.stamp on every run, which a read-only
+    # root refuses; the stamp is already right (the warm-up wrote it) and the SDK is pinned.
+    FLUTTER_ALREADY_LOCKED: "true"
+  post_steps:
+    - "printf '#!/usr/bin/env bash\\nexit 0\\n' > /opt/flutter/bin/internal/update_engine_version.sh && chmod 0755 /opt/flutter/bin/internal/update_engine_version.sh"

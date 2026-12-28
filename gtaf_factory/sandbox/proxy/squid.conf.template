@@ -1,0 +1,45 @@
+# Rendered to /tmp/squid/squid.conf by entrypoint.sh at start-up.
+#
+# Allowlisting egress proxy for sandbox containers in "proxy" network mode: the same rules the
+# earlier tinyproxy proxy had (deny by default, only the allowlisted domains and their subdomains,
+# HTTPS tunnels only to port 443, only container networks as clients, no request logging), served
+# by Squid, which relays an npm install's hundreds of parallel downloads about 30 times faster.
+# Domain-level control only: it does not inspect request content and caches nothing.
+
+http_port 8888
+
+acl clients src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+acl tls_port port 443
+acl web_ports port 80 443
+acl CONNECT method CONNECT
+acl allowed dstdomain "/tmp/squid/allowed"
+
+# Registry mirrors (EGRESS_MIRRORS, rendered by entrypoint.sh): a plain-HTTP port per package
+# registry that Squid forwards over pooled TLS to that one allow-listed host. npm leaks memory and
+# opens a new tunnel per download through a forward proxy (a Next.js install outgrew 3.5 GB);
+# against a mirror it behaves as with no proxy at all.
+include /tmp/squid/mirrors.conf
+
+http_access deny !clients
+http_access deny CONNECT !tls_port
+http_access deny !web_ports
+http_access allow allowed
+http_access deny all
+
+# A pass-through, never a cache: nothing is kept between requests.
+cache deny all
+cache_mem 0 MB
+
+# Errors only: no per-request access log (and never request bodies).
+access_log none
+cache_log stdio:/dev/stderr
+logfile_rotate 0
+
+via off
+forwarded_for delete
+httpd_suppress_version_string on
+
+pid_filename /tmp/squid/squid.pid
+coredump_dir /tmp/squid
+max_filedescriptors 4096
+shutdown_lifetime 1 seconds

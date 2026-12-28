@@ -1,0 +1,177 @@
+{
+  "states": [
+    "Success state: command outputs a confirmation message and exits with code 0.",
+    "Error state: command outputs an error message to stderr and exits with code 1."
+  ],
+  "design_id": "DS-001",
+  "components": [
+    {
+      "data": [
+        "Confirmation text",
+        "Error text"
+      ],
+      "name": "Terminal Output Screen",
+      "inputs": [],
+      "outputs": [
+        "stdout message for success",
+        "stderr message for error"
+      ],
+      "purpose": "Displays the result of the delete command to the user via standard output or standard error.",
+      "dependencies": [],
+      "responsibilities": [
+        "Show success message on stdout when deletion succeeds.",
+        "Show error message on stderr when deletion fails.",
+        "Support plain-text display for accessibility."
+      ],
+      "implementation_requirements": [
+        "Print success messages to stdout.",
+        "Print error messages to stderr.",
+        "Use plain text, no color-coded semantics required."
+      ]
+    },
+    {
+      "data": [
+        "Session ID (string)",
+        "Deletion result (boolean)"
+      ],
+      "name": "Delete Command Handler",
+      "inputs": [
+        "CLI arguments (command name, session ID)"
+      ],
+      "outputs": [
+        "Exit code (0 or 1)",
+        "stdout string on success",
+        "stderr string on failure"
+      ],
+      "purpose": "Parses CLI arguments, validates the session ID, invokes the session deletion service, and produces appropriate output and exit codes.",
+      "dependencies": [
+        "Session storage service (e.g., database or file store)"
+      ],
+      "responsibilities": [
+        "Parse 'readtrack delete <id>' arguments.",
+        "Validate that an ID argument is provided.",
+        "Call session storage to lookup and delete the session by ID.",
+        "Return exit code 0 on success, 1 on error.",
+        "Emit confirmation message after successful deletion.",
+        "Emit error message if ID is missing or not found."
+      ],
+      "implementation_requirements": [
+        "Must be integrated as a subcommand of the existing readtrack CLI.",
+        "Use exit code 0 for successful deletion, 1 for any failure.",
+        "Do not alter the numbering or data of other sessions."
+      ]
+    }
+  ],
+  "edge_cases": [
+    "Session ID containing special shell characters (e.g., spaces, quotes) may need quoting by the user but should be handled as a literal ID after shell parsing.",
+    "Concurrent deletion of the same session by another process might result in a not-found error; the command should treat it identically to an unknown ID.",
+    "Deletion of a session that was already deleted behaves as unknown ID."
+  ],
+  "assumptions": [
+    "The readtrack CLI already supports subcommand registration (e.g., through a command router).",
+    "Session IDs are unique and stable; the user obtains them from another command like 'list'.",
+    "Deletion is a synchronous, atomic operation with immediate effect on the storage backend."
+  ],
+  "limitations": [
+    "The command does not prompt for confirmation before deletion; it deletes immediately.",
+    "No support for wildcard or bulk deletion of sessions.",
+    "The user must know the exact ID; no fuzzy matching is provided."
+  ],
+  "empty_states": [
+    "Not applicable: the delete command targets a specific session by ID; an empty session list is not a direct state of this command. If no sessions exist, any ID will result in the standard 'not found' error."
+  ],
+  "interactions": [
+    "User types 'readtrack delete <id>' and presses Enter.",
+    "Immediate synchronous response with either success or error output."
+  ],
+  "user_journey": [
+    "As a reader, I identify a session I planned by mistake and note its ID.",
+    "I open a terminal and execute 'readtrack delete <id>'.",
+    "If the ID is valid, the session is removed and I see a confirmation message.",
+    "If the ID does not match any planned session, I receive an error message and the command exits with a non-zero code."
+  ],
+  "error_handling": [
+    "If the session ID is missing from the command, print an error explaining proper usage and exit with code 1.",
+    "If the provided session ID does not correspond to any existing planned session, print 'Session not found' (or similar) to stderr and exit with code 1."
+  ],
+  "loading_states": [
+    "Not applicable: deletion is performed synchronously and completes instantaneously; there is no intermediate loading indicator."
+  ],
+  "schema_version": "design-v1",
+  "test_scenarios": [
+    {
+      "steps": [
+        "Run 'readtrack delete 123' with an argument."
+      ],
+      "description": "Verify the delete subcommand exists and accepts a session ID.",
+      "scenario_id": "TS-001",
+      "preconditions": [
+        "The readtrack CLI is installed and accessible."
+      ],
+      "expected_result": "The command does not output an unrecognised subcommand error; it attempts to process the ID (success or not-found error based on whether 123 exists).",
+      "acceptance_criteria_ref": "A 'readtrack delete <id>' command exists and accepts a session ID."
+    },
+    {
+      "steps": [
+        "Execute 'readtrack delete abc-123'."
+      ],
+      "description": "Deleting an existing session by valid ID succeeds with confirmation.",
+      "scenario_id": "TS-002",
+      "preconditions": [
+        "A planned session with ID 'abc-123' exists in the system."
+      ],
+      "expected_result": "The command exits with code 0, the session is removed from the store, and a confirmation message (e.g., 'Session abc-123 deleted.') is printed to stdout.",
+      "acceptance_criteria_ref": "When a valid existing session ID is provided, the command deletes that session and prints a confirmation message."
+    },
+    {
+      "steps": [
+        "Run 'readtrack delete xyz-999'."
+      ],
+      "description": "Providing an unknown session ID results in error and exit code 1.",
+      "scenario_id": "TS-003",
+      "preconditions": [
+        "No session with ID 'xyz-999' exists."
+      ],
+      "expected_result": "The command exits with code 1 and outputs an error message (e.g., 'Error: session not found') to stderr.",
+      "acceptance_criteria_ref": "When an unknown ID is provided, the command exits with code 1 and prints a clear error message."
+    },
+    {
+      "steps": [
+        "Delete session 'ses-1' using the command.",
+        "Inspect the remaining session 'ses-2'."
+      ],
+      "description": "Deletion does not renumber or modify other sessions.",
+      "scenario_id": "TS-004",
+      "preconditions": [
+        "Two sessions exist with IDs 'ses-1' and 'ses-2', each with known data."
+      ],
+      "expected_result": "Session 'ses-2' retains its original ID and all data without modification; no ID reassignment occurs.",
+      "acceptance_criteria_ref": "Deleting a session does not renumber or alter any other existing session IDs or their data."
+    },
+    {
+      "steps": [
+        "Execute a sample of other commands before and after invoking 'readtrack delete'."
+      ],
+      "description": "The delete command does not affect other CLI functionality.",
+      "scenario_id": "TS-005",
+      "preconditions": [
+        "Other readtrack commands (e.g., list, add) work correctly."
+      ],
+      "expected_result": "All other commands continue to function identically, with no side effects from the delete operation.",
+      "acceptance_criteria_ref": "The command does not affect any other functionality of the system."
+    }
+  ],
+  "source_story_id": "1299ef52-14f5-45bf-8a0b-449d0645dcb1",
+  "feature_overview": "Add a 'delete' subcommand to the readtrack CLI that removes a planned session by its unique ID. The command prints a success confirmation on valid deletion, or exits with code 1 and a descriptive error for an unknown ID, without affecting other sessions or functionality.",
+  "source_artefact_ids": [],
+  "source_story_version": 1,
+  "technical_constraints": [
+    "Must be built inside the existing readtrack CLI project structure.",
+    "Use appropriate exit codes (0 success, 1 error).",
+    "Session storage must remain consistent; deletion must not cascade or orphan related data unless specified."
+  ],
+  "accessibility_requirements": [
+    "Use plain text for all output messages; do not rely solely on color to convey meaning.",
+    "Error messages must be distinguishable from success messages programmatically (sent to stderr) to support assistive technology."
+  ]
+}

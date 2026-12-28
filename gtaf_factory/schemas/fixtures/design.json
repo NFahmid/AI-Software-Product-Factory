@@ -1,0 +1,128 @@
+{
+  "valid": {
+    "design_id": "DS-001",
+    "feature_overview": "Allow users to reschedule a missed reading session.",
+    "user_journey": [
+      "User opens their schedule.",
+      "User taps a missed session.",
+      "User selects a new date."
+    ],
+    "components": [
+      {
+        "name": "ScheduleScreen",
+        "purpose": "Shows the weekly reading schedule."
+      },
+      {
+        "name": "RescheduleModal",
+        "purpose": "Lets the user pick a new date."
+      }
+    ],
+    "states": ["default", "loading", "error", "empty"],
+    "interactions": ["Tapping a missed session opens the reschedule modal."],
+    "error_handling": ["Show a retry banner if the reschedule request fails."],
+    "empty_states": ["Show an illustration when no sessions are scheduled."],
+    "loading_states": ["Show a spinner while the schedule loads."],
+    "accessibility_requirements": ["All interactive elements are keyboard-reachable."],
+    "edge_cases": ["User has no missed sessions.", "User has more than 10 missed sessions."],
+    "technical_constraints": ["Must work offline with cached schedule data."],
+    "test_scenarios": [
+      {
+        "scenario_id": "DS-AT-001",
+        "description": "Rescheduling a missed session updates the schedule.",
+        "acceptance_criteria_ref": "Missed sessions can be redistributed.",
+        "preconditions": ["A missed session exists."],
+        "steps": ["Open the missed session.", "Choose a new date.", "Confirm the change."],
+        "expected_result": "The session appears on the selected date."
+      }
+    ],
+    "source_story_id": "33333333-3333-3333-3333-333333333333"
+  },
+  "missing_required_field": {
+    "design_id": "DS-002",
+    "feature_overview": "Allow users to reschedule a missed reading session.",
+    "components": [{ "name": "ScheduleScreen", "purpose": "Shows the schedule." }],
+    "states": ["default"],
+    "interactions": ["Tapping opens a modal."],
+    "error_handling": ["Not applicable: no additional error states."],
+    "empty_states": ["Not applicable: no additional empty states."],
+    "loading_states": ["Not applicable: no additional loading states."],
+    "accessibility_requirements": ["Not applicable: no additional accessibility requirements."],
+    "edge_cases": ["No missed sessions."],
+    "technical_constraints": ["Not applicable: no additional technical constraints."],
+    "test_scenarios": [{
+      "scenario_id": "DS-AT-002",
+      "description": "Reschedule updates the schedule.",
+      "acceptance_criteria_ref": "A missed session can be rescheduled.",
+      "steps": ["Reschedule the session."],
+      "expected_result": "The schedule shows the new date."
+    }],
+    "source_story_id": "33333333-3333-3333-3333-333333333333"
+  },
+  "wrong_type": {
+    "design_id": "DS-003",
+    "feature_overview": "Allow users to reschedule a missed reading session.",
+    "user_journey": ["User opens schedule."],
+    "components": "not a list",
+    "states": ["default"],
+    "interactions": ["Tapping opens a modal."],
+    "error_handling": ["Not applicable: no additional error states."],
+    "empty_states": ["Not applicable: no additional empty states."],
+    "loading_states": ["Not applicable: no additional loading states."],
+    "accessibility_requirements": ["Not applicable: no additional accessibility requirements."],
+    "edge_cases": ["No missed sessions."],
+    "technical_constraints": ["Not applicable: no additional technical constraints."],
+    "test_scenarios": [{
+      "scenario_id": "DS-AT-003",
+      "description": "Reschedule updates the schedule.",
+      "acceptance_criteria_ref": "A missed session can be rescheduled.",
+      "steps": ["Reschedule the session."],
+      "expected_result": "The schedule shows the new date."
+    }],
+    "source_story_id": "33333333-3333-3333-3333-333333333333"
+  },
+  "unknown_field": {
+    "design_id": "DS-004",
+    "feature_overview": "Allow users to reschedule a missed reading session.",
+    "user_journey": ["User opens schedule."],
+    "components": [{ "name": "ScheduleScreen", "purpose": "Shows the schedule." }],
+    "states": ["default"],
+    "interactions": ["Tapping opens a modal."],
+    "error_handling": ["Not applicable: no additional error states."],
+    "empty_states": ["Not applicable: no additional empty states."],
+    "loading_states": ["Not applicable: no additional loading states."],
+    "accessibility_requirements": ["Not applicable: no additional accessibility requirements."],
+    "edge_cases": ["No missed sessions."],
+    "technical_constraints": ["Not applicable: no additional technical constraints."],
+    "test_scenarios": [{
+      "scenario_id": "DS-AT-004",
+      "description": "Reschedule updates the schedule.",
+      "acceptance_criteria_ref": "A missed session can be rescheduled.",
+      "steps": ["Reschedule the session."],
+      "expected_result": "The schedule shows the new date."
+    }],
+    "source_story_id": "33333333-3333-3333-3333-333333333333",
+    "unexpected_field": "Design has no enum fields, so this fixture exercises strict additional-property rejection instead."
+  },
+  "invalid_reference": {
+    "design_id": "DS-005",
+    "feature_overview": "Allow users to reschedule a missed reading session.",
+    "user_journey": ["User opens schedule."],
+    "components": [{ "name": "ScheduleScreen", "purpose": "Shows the schedule." }],
+    "states": ["default"],
+    "interactions": ["Tapping opens a modal."],
+    "error_handling": ["Not applicable: no additional error states."],
+    "empty_states": ["Not applicable: no additional empty states."],
+    "loading_states": ["Not applicable: no additional loading states."],
+    "accessibility_requirements": ["Not applicable: no additional accessibility requirements."],
+    "edge_cases": ["No missed sessions."],
+    "technical_constraints": ["Not applicable: no additional technical constraints."],
+    "test_scenarios": [{
+      "scenario_id": "DS-AT-005",
+      "description": "Reschedule updates the schedule.",
+      "acceptance_criteria_ref": "A missed session can be rescheduled.",
+      "steps": ["Reschedule the session."],
+      "expected_result": "The schedule shows the new date."
+    }],
+    "source_story_id": "not-a-valid-uuid"
+  }
+}

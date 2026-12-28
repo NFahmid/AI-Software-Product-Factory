@@ -1,0 +1,42 @@
+{
+  "valid": {
+    "opportunity_id": "OPP-001",
+    "title": "Redistribute missed reading sessions",
+    "description": "Let users reschedule a missed session instead of losing progress.",
+    "target_users": ["registered readers with a weekly schedule"],
+    "priority": "high",
+    "assumptions": ["Users prefer rescheduling over restarting."],
+    "source_research_ids": ["11111111-1111-1111-1111-111111111111"]
+  },
+  "missing_required_field": {
+    "opportunity_id": "OPP-002",
+    "title": "Redistribute missed reading sessions",
+    "target_users": ["registered readers"],
+    "priority": "high",
+    "source_research_ids": ["11111111-1111-1111-1111-111111111111"]
+  },
+  "wrong_type": {
+    "opportunity_id": "OPP-003",
+    "title": "Redistribute missed reading sessions",
+    "description": "Let users reschedule a missed session.",
+    "target_users": "not a list",
+    "priority": "high",
+    "source_research_ids": ["11111111-1111-1111-1111-111111111111"]
+  },
+  "invalid_enum": {
+    "opportunity_id": "OPP-004",
+    "title": "Redistribute missed reading sessions",
+    "description": "Let users reschedule a missed session.",
+    "target_users": ["registered readers"],
+    "priority": "urgent",
+    "source_research_ids": ["11111111-1111-1111-1111-111111111111"]
+  },
+  "invalid_reference": {
+    "opportunity_id": "OPP-005",
+    "title": "Redistribute missed reading sessions",
+    "description": "Let users reschedule a missed session.",
+    "target_users": ["registered readers"],
+    "priority": "high",
+    "source_research_ids": ["not-a-valid-uuid"]
+  }
+}

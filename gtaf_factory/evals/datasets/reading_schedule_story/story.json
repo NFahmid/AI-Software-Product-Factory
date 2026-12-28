@@ -1,0 +1,21 @@
+{
+  "story_id": "US-001",
+  "title": "Reschedule a missed session",
+  "as_a": "reader",
+  "i_want": "to reschedule a missed reading session to a new date",
+  "so_that": "I keep my reading plan without losing the session",
+  "acceptance_criteria": [
+    "A missed session can be rescheduled to a date that is today or later, and it then appears at the new date in the list of sessions.",
+    "Rescheduling a session to a date before today raises a ValueError and leaves the session unchanged.",
+    "Rescheduling a session that is already completed raises a ValueError."
+  ],
+  "priority": "medium",
+  "dependencies": [],
+  "assumptions": [
+    "Dates are plain calendar dates; time zones are out of scope."
+  ],
+  "source_opportunity_ids": [
+    "{{OPPORTUNITY_ID}}"
+  ],
+  "source_research_ids": []
+}

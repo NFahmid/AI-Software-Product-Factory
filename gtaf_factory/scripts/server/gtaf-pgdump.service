@@ -1,0 +1,8 @@
+[Unit]
+Description=GTAF factory database backup
+
+[Service]
+Type=oneshot
+User=ubuntu
+# Installed by provision_vm.sh.
+ExecStart=/bin/bash /opt/gtaf/pg_backup.sh

@@ -1,0 +1,31 @@
+# Engineering checklists by kind of change.
+# The story's "tags" select the lists; each item goes to the Engineer as a rule and to the Reviewer
+# as a question. Stack-specific additions live in <toolchain>.yaml next to this file.
+version: 1
+checklists:
+  persistence:
+    - "Data the user enters is saved as soon as it is entered or when the app goes to the background, never only when a screen is closed (a killed app never closes its screens)."
+    - "A write that fails is reported to the user; the input is not lost silently."
+  lifecycle:
+    - "State that must survive survives the app being backgrounded, killed and restarted; test it."
+  navigation:
+    - "Existing navigation keeps working everywhere it worked before (other screens, other scopes, first and last items, single-item lists) unless the story declares the change."
+    - "Back navigation returns to the previous screen and keeps its state."
+  async_side_effects:
+    - "Every asynchronous call is awaited or explicitly fire-and-forget with its errors handled; no storage write is started per user step without debouncing or awaiting."
+    - "Nothing is left loading forever: every load has an error and an empty outcome the user can see and leave."
+  scope:
+    - "Every query and list follows the app's scope invariant (the inv:scope facts): the current tenant, user, book or account. Data from another scope is never shown or counted."
+    - "Switching the scope (another book, user or tenant) updates what the change shows; test with two scope values."
+  a11y:
+    - "Every interactive element has an accessible label; icon-only buttons included."
+    - "Screen readers announce each piece of information once."
+  i18n:
+    - "User-facing text follows the project's localisation approach; formats (dates, numbers) go through the project's formatters."
+  settings:
+    - "New UI reads the user's settings the rest of the UI reads (the inv:setting facts): text size, theme colours."
+  data_display:
+    - "Stored values are shown through the formatter the code already uses for them (the fmt facts), with the type the profile gives the field."
+    - "Tests use real values from the repository's data, including the boundaries (minimum, maximum, missing)."
+  forms:
+    - "The submit action stays reachable when the on-screen keyboard is open."
