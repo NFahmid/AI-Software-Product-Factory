@@ -9,6 +9,12 @@ Two rules hold everywhere: a human decides at every approval gate, and the facto
 ability to approve or merge anything. (An optional automation mode, off by default, can answer the
 approval gates on behalf of the person who switched it on. It still cannot merge.)
 
+[![Watch the overview video: from a backlog task to a Draft merge request](docs/video/factory-overview.png)](https://github.com/NFahmid/AI-Software-Product-Factory/blob/main/docs/video/factory-overview.mp4)
+
+**[Watch the overview](https://github.com/NFahmid/AI-Software-Product-Factory/blob/main/docs/video/factory-overview.mp4)**
+(under 4 minutes, with narration): how a task in ClickUp becomes a Draft merge request in GitLab. The app
+shown is a made-up example and its screens are simplified. [Captions](docs/video/factory-overview.srt)
+
 > **Developed at [Greentech Apps Foundation (GTAF)](https://gtaf.org).** Built by
 > [Nuren Fahmid](https://github.com/NFahmid) during an internship there. The project belongs to GTAF,
 > which agreed to release it as open source. See [About this project](#about-this-project).
